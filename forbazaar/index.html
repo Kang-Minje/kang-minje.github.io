@@ -20,7 +20,6 @@
     body { font-family: -apple-system, system-ui, "Helvetica Neue", Helvetica, Arial, "Noto Sans KR", sans-serif; font-size: 10pt; line-height: var(--d-line); color: #111; }
     p { margin: 0; }
     a { color: inherit; text-decoration: none; }
-    body:has(.d-nav-item.open) #stage { opacity: 0; }
 
     /* 사진 자리: 오른쪽 여백에 붙고, 왼쪽은 이름 블록 직전까지. 높이는 모든 스프레드가 같고 가로·딥틱은 왼쪽으로 길어짐
        (--sl·--st는 JS가 실제 글자 위치로 맞춤) */
@@ -30,13 +29,23 @@
     }
     .spread { position: absolute; inset: 0; display: none; align-items: flex-start; justify-content: flex-end; gap: 24px; padding-top: var(--pt, 0px); }
     .spread.on { display: flex; }
-    .spread figure { margin: 0; flex: none; }
+    .spread figure { margin: 0; flex: none; width: var(--w, auto); }
     .spread figure.off { display: none; }
     .spread img { display: block; width: var(--w, auto); height: var(--h, auto); }
     .spread figcaption { margin-top: 10px; font-size: 10pt; line-height: var(--d-line); }
 
     /* 글 페이지 (사진 다음 스테이트먼트, 마지막 CV): 원래 자리 그대로 */
-    .sheet { position: fixed; top: 120px; bottom: 96px; left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
+    .sheet { position: fixed; top: var(--st, 48px); bottom: var(--d-left); left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
+    /* 인덱스: 사진 자리 전체에 모든 스프레드를 작게. 누르면 그 스프레드로 */
+    .fb-index { left: var(--sl, 260px); align-content: flex-start; flex-wrap: wrap; gap: 32px 32px; }
+    .fb-index.sheet.on { display: flex; }
+    .ix-sp { display: flex; gap: 6px; cursor: pointer; }
+    .ix-sp img { display: block; height: var(--ih, 120px); width: auto; }
+    .fb-index:hover .ix-sp { opacity: .55; }
+    .fb-index .ix-sp:hover { opacity: 1; }
+    /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
+    .fb-text { z-index: 2; }
+    .bx { background: #fff; padding: 0 5px; margin-left: -5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .sheet.on { display: grid; }
     .fb-text { grid-template-columns: 1fr 1fr; column-gap: 36px; align-content: start; }
     .fb-text section { max-width: 420px; }
@@ -70,6 +79,8 @@
       /* 글 페이지: 화면 전체에서 스크롤, 위쪽은 하얀 정보 블록 아래로 지나감 */
       .sheet { position: fixed; inset: 0; left: 0; right: 0; top: 0; bottom: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
       .fb-text, .fb-cv { grid-template-columns: 1fr; row-gap: 32px; }
+      .fb-index { --ih: 72px; gap: 20px; align-content: flex-start; }
+      .spread figcaption { padding-right: 100px; }
       .fb-text section[lang="ko"] { order: 1; }
       .fb-text section:not([lang]) { order: 2; }
       .fb-cv dl { grid-template-columns: 76px 1fr; }
@@ -85,7 +96,7 @@
 </head>
 
 <body>
-  <!-- PC: 메인과 같은 좌상단 정보 + 상단 메뉴(Works·About 드롭다운, Prints) -->
+  <!-- PC: 좌상단 정보 (메뉴 없음) -->
   <div class="d-info">
     <p class="name"><a href="/" id="footer-home">Kang Minje</a></p>
     <div class="spacer"></div>
@@ -101,88 +112,7 @@
     <p><a href="mailto:info@kangminje.com?subject=Inquiry%20%E2%80%94%20KangMinje%20Studio" class="d-link">info@kangminje.com</a><br>+82 10 9323 9432</p>
   </div>
 
-  <nav class="d-nav">
-    <div class="d-nav-item d-nav-works">
-      <a href="#" class="d-nav-trigger" onclick="return false;">Works</a>
-      <div class="d-panel">
-        <div class="d-works">
-          <div class="d-group">
-            <a href="/?page=all" class="d-row"><span>(index)</span></a>
-          </div>
-          <div class="d-group">
-            <a href="/?page=moving_sphere" class="d-row"><span>Moving Sphere</span><span>2025 -</span></a>
-            <a href="/?page=sundimming" class="d-row"><span>SunDimming</span><span>2025 -</span></a>
-            <a href="/?page=lips" class="d-row"><span>Lips</span><span>2021 - 2026</span></a>
-            <a href="/?page=faces" class="d-row"><span>Faces</span><span>2021 -</span></a>
-            <a href="/?page=dots" class="d-row"><span>Dots</span><span>2025 -</span></a>
-          </div>
-          <div class="d-group">
-            <a href="/?page=aria" class="d-row"><span>Aria</span><span>2025</span></a>
-            <a href="/?page=fluid_state" class="d-row"><span>Rose</span><span>2024</span></a>
-            <a href="/?page=hwanhee_2024" class="d-row"><span>Hwanhee</span><span>2024</span></a>
-            <a href="/?page=hwanhee_2026" class="d-row"><span>Hwanhee</span><span>2026</span></a>
-            <a href="/?page=xinseha" class="d-row"><span>Seha</span><span>2023</span></a>
-            <a href="/?page=parkdongsun" class="d-row"><span>Dongsun</span><span>2026</span></a>
-            <a href="/?page=ann" class="d-row"><span>Ann</span><span>2026</span></a>
-            <a href="/?page=ines" class="d-row"><span>Ines</span><span>2026</span></a>
-            <a href="/?page=chowoohyun" class="d-row"><span>Woohyun</span><span>2026</span></a>
-            <a href="/?page=milozaya" class="d-row"><span>Milo&amp;Zaya</span><span>2026</span></a>
-            <a href="/?page=sihun" class="d-row"><span>Sihun</span><span>2026</span></a>
-            <a href="/?page=leo" class="d-row"><span>Leo</span><span>2026</span></a>
-          </div>
-          <div class="d-group d-group-wide">
-            <a href="/?page=ripple_effects_2" class="d-row"><span>Ripple Effects 2</span><span>2026</span><span>Just Music</span></a>
-            <a href="/?page=editorial_lemile" class="d-row"><span>When Four Players Collapse Into One Sound</span><span>2026</span><span>Le Mile</span></a>
-            <a href="/?page=heigs" class="d-row"><span>Beurre Was Here Before You Noticed</span><span>2025</span><span>Le Mile</span></a>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="d-nav-item d-nav-about">
-      <a href="/?page=about" class="d-nav-trigger">About</a>
-      <div class="d-panel">
-        <div class="d-about">
-          <!-- 키워드 hover → 화면 중앙에 이미지 (data-img), data-full은 브라우저 전체 크기 (가로 사진만) -->
-          <p>(EN)</p>
-          <p>Kang Minje moves the <span class="d-word" data-img="walk-19">traces</span> of suppressed <span class="d-word" data-img="faces-01">emotion</span> into <span class="d-word" data-img="ra4-11">matter</span>.
-            The <span class="d-word" data-img="24-28" data-full>emotion</span> he works with is the <span class="d-word" data-img="faces-112">hollowness</span> of a <span class="d-word" data-img="faces-69">youth</span>
-            <span class="d-word" data-img="faces-110">pressed down</span> within the system.
-            It recalls <span class="d-word" data-img="24-12" data-full>han</span>, the Korean sentiment of an earlier age.</p>
-          <p>Instead of <span class="d-word" data-img="ra4-37">slick digital data</span>, he treats the <span class="d-word" data-img="faces-05">photograph</span> as an <span class="d-word" data-img="ra4-41">object</span>
-            with <span class="d-word" data-img="walk-11" data-full>mass</span> and <span class="d-word" data-img="faces-32">flesh</span>, <span class="d-word" data-img="ra4-09">folding</span> the print and intervening by <span class="d-word" data-img="ra4-12">hand</span>
-            in extreme push development and <span class="d-word" data-img="faces-16">printing</span>.</p>
-          <p class="d-about-last">Because he believes the fact that <span class="d-word" data-img="walk-31">it was there</span> still carries <span class="d-word" data-img="walk-37">weight</span>,
-            he calls himself a <span class="d-word" data-img="ra4-45">photographer</span> in the <span class="d-word" data-img="24-30" data-full>AI imaging era</span>.
-            His work asks again after the place of the <span class="d-word" data-img="faces-116">body</span>,
-            lost in technological acceleration.</p>
-          <p>(KR)</p>
-          <p>강민제는 억눌린 <span class="d-word" data-img="faces-01">감정</span>의 <span class="d-word" data-img="walk-19">자국</span>을 <span class="d-word" data-img="ra4-11">물질</span>로 옮긴다.
-            그가 다루는 <span class="d-word" data-img="24-28" data-full>정서</span>는 제도 안에서 <span class="d-word" data-img="faces-110">눌려</span> 생긴 <span class="d-word" data-img="faces-69">젊음</span>의 <span class="d-word" data-img="faces-112">공허</span>다.
-            오래전 한국의 <span class="d-word" data-img="24-12" data-full>한</span>이라는 정서와 닮아 있다.</p>
-          <p><span class="d-word" data-img="ra4-37">매끄러운 디지털 데이터</span> 대신, 그는 <span class="d-word" data-img="faces-05">사진</span>을 <span class="d-word" data-img="walk-11" data-full>무게</span>와 <span class="d-word" data-img="faces-32">피부</span>를 지닌 <span class="d-word" data-img="ra4-41">사물</span>로 다루며
-            인화지를 <span class="d-word" data-img="ra4-09">접고</span> 극단적인 증감 현상과 <span class="d-word" data-img="faces-16">인화 과정</span>에 <span class="d-word" data-img="ra4-12">직접</span> 개입한다.</p>
-          <p>무언가 <span class="d-word" data-img="walk-31">실제로 그 자리에 있었다</span>는 사실의 <span class="d-word" data-img="walk-37">무게</span>를 믿기에,
-            그는 <span class="d-word" data-img="24-30" data-full>AI 이미징 시대</span>에도 스스로를 <span class="d-word" data-img="ra4-45">사진가</span>로 칭한다.
-            그의 작업은 기술적 가속 속에서 상실된 <span class="d-word" data-img="faces-116">몸</span>의 자리를 다시 묻는다.</p>
-          <div class="d-other-webs">
-            <p>(other webs)</p>
-            <a class="other-link other-link-fragile" href="https://kangminje.com/fragilecalendar">fragilecalendar</a><br>
-            <a class="other-link other-link-jagook" href="https://kangminje.com/jagooknetwork">jagooknetwork</a><br>
-            <a class="other-link other-link-fluidpaper" href="https://fluidpaper.com">
-              <span class="fluidpaper-text">fluidpaper</span>
-              <img src="/logo_fluidpaper.png" alt="fluidpaper" aria-hidden="true">
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- Prints: 패널 없는 단독 링크 (메뉴 컨트롤러 대상인 .d-nav-item이 아님), 우측 여백 = 좌상단 이름 좌측 여백 -->
-    <a href="/prints/" class="d-nav-prints">Prints</a>
-  </nav>
-
-  <!-- About 키워드 hover 이미지 -->
-  <div id="word-image" aria-hidden="true"><img alt="" /></div>
 
   <!-- 모바일 상단 정보 -->
   <div class="p-minfo">
@@ -207,19 +137,20 @@
     <div class="spread"><figure><img data-src="/forbazaar/img/14-chungyup-04-1075.webp" width="1920" height="2400" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure></div>
     <div class="spread"><figure><img data-src="/forbazaar/img/09-jeff-daniela.webp" width="2400" height="1680" alt="Jeff and Daniela, 2025"><figcaption><p>Jeff and Daniela, 2025</p><p>Moving Sphere — C-Type Hand Print (RA-4)</p></figcaption></figure></div>
     <div class="spread"><figure><img data-src="/forbazaar/img/08-play.webp" width="2400" height="1799" alt="Play"><figcaption><p>Play</p></figcaption></figure></div>
+    <div class="fb-index sheet" aria-label="Index"></div>
     <div class="fb-text sheet" data-kind="text">
-      <p class="head">The Korea Fashion Photography Prize 2027<br>Harper’s BAZAAR Korea × KFPA</p>
+      <p class="head"><span class="bx">The Korea Fashion Photography Prize 2027<br>Harper’s BAZAAR Korea × KFPA</span></p>
       <section>
-        <p>(EN)</p>
-        <p>Kang Minje moves the traces of suppressed emotion into matter. The emotion he works with is the hollowness of a youth pressed down within the system. It recalls han, the Korean sentiment of an earlier age.</p>
-        <p>Instead of slick digital data, he treats the photograph as an object with mass and flesh, folding the print and intervening by hand in extreme push development and printing.</p>
-        <p>Because he believes the fact that it was there still carries weight, he calls himself a photographer in the AI imaging era. His work asks again after the place of the body, lost in technological acceleration.</p>
+        <p><span class="bx">(EN)</span></p>
+        <p><span class="bx">Kang Minje moves the traces of suppressed emotion into matter. The emotion he works with is the hollowness of a youth pressed down within the system. It recalls han, the Korean sentiment of an earlier age.</span></p>
+        <p><span class="bx">Instead of slick digital data, he treats the photograph as an object with mass and flesh, folding the print and intervening by hand in extreme push development and printing.</span></p>
+        <p><span class="bx">Because he believes the fact that it was there still carries weight, he calls himself a photographer in the AI imaging era. His work asks again after the place of the body, lost in technological acceleration.</span></p>
       </section>
       <section lang="ko">
-        <p>(KR)</p>
-        <p>강민제는 억눌린 감정의 자국을 물질로 옮긴다. 그가 다루는 정서는 제도 안에서 눌려 생긴 젊음의 공허다. 오래전 한국의 한이라는 정서와 닮아 있다.</p>
-        <p>매끄러운 디지털 데이터 대신, 그는 사진을 무게와 피부를 지닌 사물로 다루며 인화지를 접고 극단적인 증감 현상과 인화 과정에 직접 개입한다.</p>
-        <p>무언가 실제로 그 자리에 있었다는 사실의 무게를 믿기에, 그는 AI 이미징 시대에도 스스로를 사진가로 칭한다. 그의 작업은 기술적 가속 속에서 상실된 몸의 자리를 다시 묻는다.</p>
+        <p><span class="bx">(KR)</span></p>
+        <p><span class="bx">강민제는 억눌린 감정의 자국을 물질로 옮긴다. 그가 다루는 정서는 제도 안에서 눌려 생긴 젊음의 공허다. 오래전 한국의 한이라는 정서와 닮아 있다.</span></p>
+        <p><span class="bx">매끄러운 디지털 데이터 대신, 그는 사진을 무게와 피부를 지닌 사물로 다루며 인화지를 접고 극단적인 증감 현상과 인화 과정에 직접 개입한다.</span></p>
+        <p><span class="bx">무언가 실제로 그 자리에 있었다는 사실의 무게를 믿기에, 그는 AI 이미징 시대에도 스스로를 사진가로 칭한다. 그의 작업은 기술적 가속 속에서 상실된 몸의 자리를 다시 묻는다.</span></p>
       </section>
     </div>
     <div class="fb-cv sheet">
@@ -255,7 +186,26 @@
   <script>
   (() => {
     const stage = document.getElementById('stage');
-    const blocks = [...stage.children];               // spreads, statement, cv
+    const blocks = [...stage.children];               // spreads, index, statement, cv
+    const idx = stage.querySelector('.fb-index'), txt = stage.querySelector('.fb-text');
+    const spreads = blocks.filter(b => b.classList.contains('spread'));
+    spreads.forEach((sp, si) => {
+      const g = document.createElement('div'); g.className = 'ix-sp'; g.dataset.si = si;
+      [...sp.querySelectorAll('img')].forEach(im => { const t = document.createElement('img'); t.src = im.dataset.src || im.getAttribute('src'); t.alt = im.alt; t.loading = 'lazy'; t.width = +im.getAttribute('width'); t.height = +im.getAttribute('height'); g.appendChild(t); });
+      idx.appendChild(g);
+    });
+    idx.addEventListener('click', e => {
+      const g = e.target.closest('.ix-sp'); if (!g) return;
+      e.stopPropagation();
+      const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el));
+    });
+    // 인덱스 썸네일 높이: 사진 자리 안에 전부 들어가는 가장 큰 값 (폰은 고정, 스크롤)
+    function fitIndex() {
+      if (small.matches || !idx.classList.contains('on')) return;
+      let lo = 20, hi = 600;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; idx.style.setProperty('--ih', m + 'px'); if (idx.scrollHeight <= idx.clientHeight + 1) lo = m; else hi = m; }
+      idx.style.setProperty('--ih', lo + 'px');
+    }
     const count = document.getElementById('count'), cur = document.getElementById('cur'), lbl = cur.firstElementChild;
     const small = matchMedia('(max-width: 600px)'), fine = matchMedia('(hover: hover) and (pointer: fine)');
     const pad = n => String(n).padStart(4, '0');
@@ -279,11 +229,11 @@
     let H0 = 0;
     function place() {
       if (small.matches) return;
-      const info = document.querySelector('.d-info').getBoundingClientRect(), nav = document.querySelector('.d-nav').getBoundingClientRect();
+      const info = document.querySelector('.d-info').getBoundingClientRect();
       const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-left')) || 64;
       const root = document.documentElement.style;
-      root.setProperty('--sl', Math.ceil(info.right + m) + 'px');
-      root.setProperty('--st', Math.ceil(nav.bottom + 32) + 'px');
+      root.setProperty('--sl', Math.ceil(info.right + 40) + 'px');
+      root.setProperty('--st', Math.ceil(info.top) + 'px');
       const W = stage.clientWidth, H = stage.clientHeight, line = 16;
       const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
       const cap = 10 + capLines * line;
@@ -313,7 +263,8 @@
     function show(n) {
       i = Math.max(0, Math.min(steps.length - 1, n));
       const st = steps[i];
-      blocks.forEach(b => b.classList.toggle('on', b === st.el));
+      blocks.forEach(b => b.classList.toggle('on', b === st.el || (st.el === txt && b === idx)));
+      fitIndex();
       if (st.figs) [...st.el.children].forEach(f => f.classList.toggle('off', !st.figs.includes(f)));
       fit(st); load(st); load(steps[i + 1]); load(steps[i - 1]);
       const k = steps.slice(0, i + 1).filter(s => s.figs).length;
@@ -333,7 +284,7 @@
     stage.addEventListener('mousemove', e => {
       lastX = e.clientX; lastY = e.clientY;
       if (!fine.matches) return;
-      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head');
+      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .ix-sp');
       hover = !onText; cur.classList.toggle('on', hover); stage.style.cursor = onText ? 'auto' : '';
       if (hover) label(lastX, lastY);
     });
@@ -379,7 +330,7 @@
       if (!(sh && sh.scrollHeight > sh.clientHeight)) e.preventDefault();
     }, { passive: false });
     setTop();
-    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); });
+    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); fitIndex(); });
     small.addEventListener('change', () => { setTop(); place(); const el = steps[i].el, f = steps[i].figs && steps[i].figs[0]; build(); show(Math.max(0, steps.findIndex(s => s.el === el && (!f || s.figs.includes(f))))); });
     place(); build(); show(0);
     // 첫 장이 뜨면 나머지 사진도 순서대로 미리 받아둠 (넘길 때 바로 보이게)
@@ -387,7 +338,6 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); fit(steps[i]); });
   })();
   </script>
-  <script src="/nav.js?v=20261124"></script>
 </body>
 
 </html>
