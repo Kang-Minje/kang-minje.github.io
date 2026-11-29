@@ -12,6 +12,7 @@
   <meta property="og:image" content="https://kangminje.com/og.jpg" />
   <meta property="og:url" content="https://kangminje.com/forbazaar/" />
 
+  <link rel="preload" as="image" href="/forbazaar/img/06-ines.webp" fetchpriority="high" class="fb-first" />
   <link rel="stylesheet" href="/style.css?v=20261125" />
   <style>
     html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -21,20 +22,21 @@
     a { color: inherit; text-decoration: none; }
     body:has(.d-nav-item.open) #stage { opacity: 0; }
 
-    /* the stage: right of the name block, the spread fills it */
+    /* 사진 자리: 오른쪽 여백에 붙고, 왼쪽은 이름 블록 직전까지. 높이는 모든 스프레드가 같고 가로·딥틱은 왼쪽으로 길어짐
+       (--sl·--st는 JS가 실제 글자 위치로 맞춤) */
     #stage {
-      position: fixed; top: 120px; bottom: 96px; left: calc(574 / 1440 * 100%); right: var(--d-left);
+      position: fixed; top: var(--st, 96px); bottom: var(--d-left); left: var(--sl, 260px); right: var(--d-left);
       transition: opacity .15s linear; user-select: none; -webkit-user-select: none;
     }
-    .spread { position: absolute; inset: 0; display: none; align-items: flex-start; justify-content: flex-start; gap: 24px; }
+    .spread { position: absolute; inset: 0; display: none; align-items: flex-start; justify-content: flex-end; gap: 24px; padding-top: var(--pt, 0px); }
     .spread.on { display: flex; }
     .spread figure { margin: 0; flex: none; }
     .spread figure.off { display: none; }
     .spread img { display: block; width: var(--w, auto); height: var(--h, auto); }
     .spread figcaption { margin-top: 10px; font-size: 10pt; line-height: var(--d-line); }
 
-    /* text pages inside the stage: statement first, cv last */
-    .sheet { position: absolute; inset: 0; display: none; overflow-y: auto; scrollbar-width: none; }
+    /* 글 페이지 (사진 다음 스테이트먼트, 마지막 CV): 원래 자리 그대로 */
+    .sheet { position: fixed; top: 120px; bottom: 96px; left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
     .sheet.on { display: grid; }
     .fb-text { grid-template-columns: 1fr 1fr; column-gap: 36px; align-content: start; }
     .fb-text section { max-width: 420px; }
@@ -43,7 +45,7 @@
     .fb-text .head { grid-column: 1 / -1; margin-bottom: 48px; }
     .fb-cv { grid-template-columns: 1fr 1fr; column-gap: 36px; row-gap: 40px; align-content: start; }
     .fb-cv dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; }
-    .fb-cv dd { margin: 0; }
+    .fb-cv dd { margin: 0; word-break: keep-all; }
     .fb-cv .lbl { margin-bottom: var(--d-line); }
 
     /* counter, bottom right like the main site */
@@ -62,9 +64,9 @@
     @media (max-width: 600px) {
       /* 사진: 연락처 아래 20px부터 카운터 줄까지, 하단 정렬 (top은 JS가 연락처 위치로 맞춤) */
       #stage { top: var(--m-top, 300px); bottom: 24px; left: 20px; right: 20px; z-index: 1; touch-action: none; }
-      .spread { align-items: flex-end; }
+      .spread { align-items: flex-end; justify-content: flex-start; padding-top: 0; }
       /* 글 페이지: 화면 전체에서 스크롤, 위쪽은 하얀 정보 블록 아래로 지나감 */
-      .sheet { position: fixed; inset: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+      .sheet { position: fixed; inset: 0; left: 0; right: 0; top: 0; bottom: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
       .fb-text, .fb-cv { grid-template-columns: 1fr; row-gap: 32px; }
       .fb-text section[lang="ko"] { order: 1; }
       .fb-text section:not([lang]) { order: 2; }
@@ -193,6 +195,16 @@
   </div>
 
     <main id="stage" aria-live="polite">
+    <div class="spread"><figure><img src="/forbazaar/img/06-ines.webp" fetchpriority="high" width="1920" height="2400" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
+    <div class="spread two"><figure><img data-src="/forbazaar/img/10-jeff-4.webp" width="1752" height="2400" alt="Jeff 4, 2025"><figcaption><p>Jeff 4, 2025</p><p>Moving Sphere — C-Type Hand Print (RA-4)</p></figcaption></figure><figure><img data-src="/forbazaar/img/04-dongsun.webp" width="1919" height="2400" alt="Dongsun, 2026"><figcaption><p>Dongsun, 2026</p></figcaption></figure></div>
+    <div class="spread two"><figure><img data-src="/forbazaar/img/02-10.webp" width="1948" height="2400" alt="10"><figcaption><p>10</p></figcaption></figure><figure><img data-src="/forbazaar/img/01-aria.webp" width="1920" height="2400" alt="Aria, 2025"><figcaption><p>Aria, 2025</p></figcaption></figure></div>
+    <div class="spread two"><figure><img data-src="/forbazaar/img/03-hwanhee.webp" width="2400" height="2400" alt="Hwanhee, 2026"><figcaption><p>Hwanhee, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/13-liv-in-screen.webp" width="1206" height="2144" alt="Liv in screen"><figcaption><p>Liv in screen</p></figcaption></figure></div>
+    <div class="spread"><figure><img data-src="/forbazaar/img/05-ines-diptych.webp" width="2400" height="1920" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
+    <div class="spread"><figure><img data-src="/forbazaar/img/07-milozaya.webp" width="2400" height="1920" alt="Milo&amp;Zaya, 2026"><figcaption><p>Milo&amp;Zaya, 2026</p></figcaption></figure></div>
+    <div class="spread two"><figure><img data-src="/forbazaar/img/11-chungyup-0138.webp" width="2400" height="1920" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/12-chungyup-polaroid.webp" width="1312" height="1547" alt="Chung Yup (Polaroid), 2026"><figcaption><p>Chung Yup (Polaroid), 2026</p></figcaption></figure></div>
+    <div class="spread"><figure><img data-src="/forbazaar/img/14-chungyup-04-1075.webp" width="1920" height="2400" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure></div>
+    <div class="spread"><figure><img data-src="/forbazaar/img/09-jeff-daniela.webp" width="2400" height="1680" alt="Jeff and Daniela, 2025"><figcaption><p>Jeff and Daniela, 2025</p><p>Moving Sphere — C-Type Hand Print (RA-4)</p></figcaption></figure></div>
+    <div class="spread"><figure><img data-src="/forbazaar/img/08-play.webp" width="2400" height="1799" alt="Play"><figcaption><p>Play</p></figcaption></figure></div>
     <div class="fb-text sheet" data-kind="text">
       <p class="head">The Korea Fashion Photography Prize 2027<br>Harper’s BAZAAR Korea × KFPA</p>
       <section>
@@ -208,54 +220,44 @@
         <p>무언가 실제로 그 자리에 있었다는 사실의 무게를 믿기에, 그는 AI 이미징 시대에도 스스로를 사진가로 칭한다. 그의 작업은 기술적 가속 속에서 상실된 몸의 자리를 다시 묻는다.</p>
       </section>
     </div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/06-ines.webp" width="1920" height="2400" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/10-jeff-4.webp" width="1752" height="2400" alt="Jeff 4, 2025"><figcaption><p>Jeff 4, 2025</p><p>Moving Sphere — C-Type Hand Print (RA-4)</p></figcaption></figure><figure><img data-src="/forbazaar/img/04-dongsun.webp" width="1919" height="2400" alt="Dongsun, 2026"><figcaption><p>Dongsun, 2026</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/02-10.webp" width="1948" height="2400" alt="10"><figcaption><p>10</p></figcaption></figure><figure><img data-src="/forbazaar/img/01-aria.webp" width="1920" height="2400" alt="Aria, 2025"><figcaption><p>Aria, 2025</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/03-hwanhee.webp" width="2400" height="2400" alt="Hwanhee, 2026"><figcaption><p>Hwanhee, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/13-liv-in-screen.webp" width="1206" height="2144" alt="Liv in screen"><figcaption><p>Liv in screen</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/05-ines-diptych.webp" width="2400" height="1920" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/07-milozaya.webp" width="2400" height="1920" alt="Milo&amp;Zaya, 2026"><figcaption><p>Milo&amp;Zaya, 2026</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/11-chungyup-0138.webp" width="2400" height="1920" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/12-chungyup-polaroid.webp" width="1312" height="1547" alt="Chung Yup (Polaroid), 2026"><figcaption><p>Chung Yup (Polaroid), 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/14-chungyup-04-1075.webp" width="1920" height="2400" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/09-jeff-daniela.webp" width="2400" height="1680" alt="Jeff and Daniela, 2025"><figcaption><p>Jeff and Daniela, 2025</p><p>Moving Sphere — C-Type Hand Print (RA-4)</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/08-play.webp" width="2400" height="1799" alt="Play"><figcaption><p>Play</p></figcaption></figure></div>
-    <div class="fb-cv sheet">
+    <div class="fb-cv sheet" lang="ko">
       <section>
-        <p class="lbl">(cv)</p>
+        <p class="lbl">(이력)</p>
         <dl>
-          <dt>2002</dt><dd>Born in Korea</dd>
-          <dt>Now</dt><dd>Freelance photographer, Seoul</dd>
+          <dt>2002</dt><dd>한국 출생</dd>
+          <dt>현재</dt><dd>프리랜스 사진가, 서울</dd>
         </dl>
       </section>
       <section>
-        <p class="lbl">(education)</p>
+        <p class="lbl">(학력)</p>
         <dl>
-          <dt>2026</dt><dd>Chung-Ang University, Photography, graduated first in class</dd>
-          <dt>2025</dt><dd>Bauhaus-Universität Weimar, Visuelle Kommunikation, exchange</dd>
-          <dt>2020</dt><dd>Anyang Arts High School, Photography</dd>
+          <dt>2026</dt><dd>중앙대학교 사진학과 수석 졸업</dd>
+          <dt>2025</dt><dd>바이마르 바우하우스 대학교 시각커뮤니케이션 교환학생</dd>
+          <dt>2020</dt><dd>안양예술고등학교 사진과 졸업</dd>
         </dl>
       </section>
       <section>
-        <p class="lbl">(publications)</p>
+        <p class="lbl">(출판)</p>
         <dl>
           <dt>2026</dt><dd>Le Mile, «When Four Players Collapse Into One Sound»</dd>
-          <dt>2026</dt><dd>«Haircuts; various forms», photobook, fluidpaper</dd>
-          <dt>2025</dt><dd>Magazine «fluid» issue 11</dd>
-          <dt>2024</dt><dd>Magazine «fluid» issue 1</dd>
+          <dt>2026</dt><dd>사진집 «Haircuts; various forms», fluidpaper</dd>
+          <dt>2025</dt><dd>매거진 «fluid» 11호</dd>
+          <dt>2024</dt><dd>매거진 «fluid» 1호</dd>
         </dl>
       </section>
       <section>
-        <p class="lbl">(group exhibitions)</p>
+        <p class="lbl">(단체전)</p>
         <dl>
-          <dt>2025</dt><dd>«낯선 눈으로», 64 Gallery</dd>
-          <dt>2024</dt><dd>«낯선 눈으로», Goethe-Institut Seoul</dd>
+          <dt>2025</dt><dd>«낯선 눈으로», 64 갤러리</dd>
+          <dt>2024</dt><dd>«낯선 눈으로», 주한독일문화원</dd>
           <dt>2024</dt><dd>«running through», GIMYE</dd>
-          <dt>2023</dt><dd>«CAU Open Studio 2023», Anseong</dd>
+          <dt>2023</dt><dd>«CAU Open Studio 2023», 안성</dd>
         </dl>
       </section>
       <section>
-        <p class="lbl">(experience)</p>
+        <p class="lbl">(경력)</p>
         <dl>
-          <dt>2023</dt><dd>Photographer to the Chief of Naval Operations, Republic of Korea Navy</dd>
+          <dt>2023</dt><dd>대한민국 해군 참모총장 전담 사진병</dd>
         </dl>
       </section>
     </div>
@@ -266,7 +268,7 @@
   <script>
   (() => {
     const stage = document.getElementById('stage');
-    const blocks = [...stage.children];               // statement, spreads, cv
+    const blocks = [...stage.children];               // spreads, statement, cv
     const count = document.getElementById('count'), cur = document.getElementById('cur'), lbl = cur.firstElementChild;
     const small = matchMedia('(max-width: 600px)'), fine = matchMedia('(hover: hover) and (pointer: fine)');
     const pad = n => String(n).padStart(4, '0');
@@ -276,8 +278,7 @@
     // a step is a whole spread on a computer, one picture on a phone
     function build() {
       steps = [];
-      const order = small.matches ? [...blocks.slice(1), blocks[0]] : blocks;   // 폰: 스테이트먼트는 맨 끝
-      order.forEach(b => {
+      blocks.forEach(b => {
         if (!b.classList.contains('spread')) steps.push({ el: b });
         else if (small.matches) [...b.children].forEach(f => steps.push({ el: b, figs: [f] }));
         else steps.push({ el: b, figs: [...b.children] });
@@ -286,9 +287,34 @@
     const total = () => steps.filter(s => s.figs).length;
     const load = st => st && st.figs && st.figs.forEach(f => { const im = f.firstElementChild; if (im.dataset.src) { im.src = im.dataset.src; im.removeAttribute('data-src'); } });
 
-    // pictures in a spread share one height, as large as the stage allows
+    /* 컴퓨터: 모든 스프레드가 같은 높이. 가장 넓은 스프레드가 이름 블록에 닿지 않고, 캡션이 아래 여백 안에 드는 선에서 가장 크게 */
+    const ratio = f => +f.firstElementChild.getAttribute('width') / +f.firstElementChild.getAttribute('height');
+    let H0 = 0;
+    function place() {
+      if (small.matches) return;
+      const info = document.querySelector('.d-info').getBoundingClientRect(), nav = document.querySelector('.d-nav').getBoundingClientRect();
+      const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-left')) || 64;
+      const root = document.documentElement.style;
+      root.setProperty('--sl', Math.ceil(info.right + m) + 'px');
+      root.setProperty('--st', Math.ceil(nav.bottom + 32) + 'px');
+      const W = stage.clientWidth, H = stage.clientHeight, line = 16;
+      const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
+      const cap = 10 + capLines * line;
+      let h = H - cap;
+      blocks.filter(b => b.classList.contains('spread')).forEach(b => {
+        const fs = [...b.children], sum = fs.reduce((a, f) => a + ratio(f), 0);
+        h = Math.min(h, (W - GAP() * (fs.length - 1)) / sum);
+      });
+      H0 = Math.max(1, Math.floor(h));
+      root.setProperty('--pt', Math.max(0, Math.floor((H - H0 - cap) / 2)) + 'px');
+    }
     function fit(st) {
       if (!st.figs) return;
+      if (!small.matches) {
+        st.figs.forEach(f => { f.style.setProperty('--h', H0 + 'px'); f.style.setProperty('--w', Math.floor(H0 * ratio(f)) + 'px'); });
+        st.el.style.gap = GAP() + 'px';
+        return;
+      }
       const cap = Math.max(...st.figs.map(f => { const c = f.querySelector('figcaption'); return c ? c.offsetHeight + 10 : 0; }), small.matches ? 0 : CAP);
       const W = stage.clientWidth, H = stage.clientHeight - cap;
       const rs = st.figs.map(f => +f.firstElementChild.getAttribute('width') / +f.firstElementChild.getAttribute('height'));
@@ -366,9 +392,12 @@
       if (!(sh && sh.scrollHeight > sh.clientHeight)) e.preventDefault();
     }, { passive: false });
     setTop();
-    addEventListener('resize', () => { setTop(); fit(steps[i]); });
-    small.addEventListener('change', () => { setTop(); const el = steps[i].el, f = steps[i].figs && steps[i].figs[0]; build(); show(Math.max(0, steps.findIndex(s => s.el === el && (!f || s.figs.includes(f))))); });
-    build(); show(0);
+    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); });
+    small.addEventListener('change', () => { setTop(); place(); const el = steps[i].el, f = steps[i].figs && steps[i].figs[0]; build(); show(Math.max(0, steps.findIndex(s => s.el === el && (!f || s.figs.includes(f))))); });
+    place(); build(); show(0);
+    // 첫 장이 뜨면 나머지 사진도 순서대로 미리 받아둠 (넘길 때 바로 보이게)
+    addEventListener('load', () => { const rest = steps.filter(x => x.figs); let k = 0; (function next() { if (k >= rest.length) return; load(rest[k++]); setTimeout(next, 150); })(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); fit(steps[i]); });
   })();
   </script>
   <script src="/nav.js?v=20261124"></script>
