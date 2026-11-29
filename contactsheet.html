@@ -445,7 +445,7 @@
       <dt>⌘A · Esc</dt><dd>Pick all · none</dd>
       <dt>1 · 0</dt><dd>Red dot · clear</dd>
       <dt class="grp">Arrange</dt>
-      <dt>Drag</dt><dd>Reorder — in spread view this changes the pairs</dd>
+      <dt>Drag</dt><dd>Reorder — the pairs re-form live while you drag. Drop on the left or right half of a photo to land before or after it. Esc cancels</dd>
       <dt>⌥ ← →</dt><dd>Move picked one step</dd>
       <dt>X</dt><dd>Swap left and right page</dd>
       <dt>S</dt><dd>One photo on a spread — press again: across · left page · right page · back to a pair</dd>
@@ -791,13 +791,26 @@
           c.strokeStyle = txt; c.lineWidth = lw;
           c.strokeRect(q.x - o + lw / 2, q.y - o + lw / 2, q.w + 2 * o - lw, q.h + 2 * o - lw);
         }
-        if ((drag && drag.active && !drag.overPool && drag.to === n && drag.group.indexOf(it) < 0) || dropAt === n) {
+        if (dropAt === n) {
           c.strokeStyle = "#e1251b"; c.lineWidth = 3 * s; c.strokeRect(q.x + 1.5 * s, q.y + 1.5 * s, q.w - 3 * s, q.h - 3 * s);
         } else if (hover === n && !(drag && drag.active) && !it.pick) {
           c.strokeStyle = "rgba(225,37,27,.75)"; c.lineWidth = 2 * s; c.strokeRect(q.x + s, q.y + s, q.w - 2 * s, q.h - 2 * s);
         }
       }
     });
+    /* 끌고 있는 사진: 커서에 붙은 작은 미리보기 (여러 장이면 장수) */
+    if (preview && drag && drag.active && drag.cx != null && drag.group[0] && drag.group[0].ok) {
+      var gi = drag.group[0], dm = dims(gi), dpr = window.devicePixelRatio || 1, gh = 96 * dpr, gw = gh * dm[0] / dm[1];
+      if (gw > 150 * dpr) { gw = 150 * dpr; gh = gw * dm[1] / dm[0]; }
+      var gx = drag.cx + 14 * dpr, gy = drag.cy + 14 * dpr;
+      c.globalAlpha = drag.overPool ? .5 : .92; drawImg(c, gi, gx, gy, gw, gh); c.globalAlpha = 1;
+      if (drag.group.length > 1) {
+        var tx = String(drag.group.length); c.font = (12 * dpr) + "px -apple-system,Helvetica,Arial,sans-serif";
+        var tw = c.measureText(tx).width + 10 * dpr;
+        c.fillStyle = "#000"; c.fillRect(gx, gy - 18 * dpr, tw, 18 * dpr);
+        c.fillStyle = "#fff"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(tx, gx + 5 * dpr, gy - 9 * dpr);
+      }
+    }
   }
 
   function layout(){
@@ -903,51 +916,73 @@
     items.splice.apply(items, [k, 0].concat(group));
     if (T.grp !== undefined) group.forEach(function(g){ g.grp = T.grp; });
   }
+  /* ---------- 드래그: 끄는 동안 순서(=짝)가 바로 다시 짜여 보임. 놓으면 그대로, Esc면 원래대로 ---------- */
+  function hitBox(ev){
+    var r = cv.getBoundingClientRect();
+    var x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
+    for (var i = 0; i < hits.length; i++) { var h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return { h:h, x:x, y:y }; }
+    return { h:null, x:x, y:y };
+  }
+  function dragTo(ev){
+    var hb = hitBox(ev); drag.cx = hb.x; drag.cy = hb.y;
+    if (!hb.h) return;
+    var T = items[hb.h.n]; if (!T || T.blank || drag.group.indexOf(T) >= 0) return;
+    var after = hb.x > hb.h.x + hb.h.w / 2, key = T.id + (after ? ">" : "<");
+    if (key === drag.key) return;
+    drag.key = key; moveGroup(drag.group, T, after); drag.moved = true;
+  }
+  function dragCancel(){
+    if (!drag) return;
+    if (drag.active && drag.orig) { items = drag.orig; drag.group.forEach(function(g, k){ g.grp = drag.grps[k]; }); }
+    drag = null; cv.style.cursor = "default"; poolSec.classList.remove("drop"); render();
+  }
   cv.addEventListener("pointerdown", function(ev){
     if (ev.button !== 0) return;
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     var n = hitAt(ev), mod = ev.shiftKey ? "shift" : (ev.metaKey || ev.ctrlKey) ? "cmd" : "";
     if (n < 0) { if (!mod) { clearPicks(); render(); } return; }
-    drag = { from:n, to:n, x:ev.clientX, y:ev.clientY, active:false, mod:mod, group:[], overPool:false, pt:ev.pointerType };
+    drag = { from:n, it:items[n], x:ev.clientX, y:ev.clientY, active:false, mod:mod, group:[], overPool:false, pt:ev.pointerType };
     cv.setPointerCapture(ev.pointerId);
   });
   cv.addEventListener("pointermove", function(ev){
-    var n = hitAt(ev);
     if (drag) {
       if (!drag.active && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) {
         drag.active = true;
-        var it = items[drag.from];
-        if (!it.pick) clickPick(it, "");
+        if (!drag.it.pick) clickPick(drag.it, "");
         drag.group = picked();
+        drag.orig = items.slice(); drag.grps = drag.group.map(function(g){ return g.grp; });
+        hover = -1;
       }
       if (drag.active) {
         drag.overPool = overPoolAt(ev.clientX, ev.clientY);
         poolSec.classList.toggle("drop", drag.overPool);
-        if (n >= 0) drag.to = n;
-        cv.style.cursor = "grabbing"; schedule();
+        if (!drag.overPool) dragTo(ev); else { var hb = hitBox(ev); drag.cx = hb.x; drag.cy = hb.y; }
+        cv.style.cursor = "grabbing"; render();
       }
-    } else if (n !== hover) { hover = n; cv.style.cursor = n >= 0 ? "pointer" : "default"; schedule(); }
+      return;
+    }
+    var n = hitAt(ev);
+    if (n !== hover) { hover = n; cv.style.cursor = n >= 0 ? "grab" : "default"; schedule(); }
   });
   cv.addEventListener("pointerup", function(){
     if (!drag) return;
-    var d = drag; drag = null; cv.style.cursor = "pointer"; poolSec.classList.remove("drop");
-    var it = items[d.from];
+    var d = drag; drag = null; cv.style.cursor = "grab"; poolSec.classList.remove("drop");
+    var it = d.it;
     if (d.active) {
-      if (d.overPool) { toPool(d.group); return; }
-      var T = items[d.to];
-      if (T && d.group.indexOf(T) < 0) moveGroup(d.group, T, d.from < d.to);
+      if (d.overPool) { items = d.orig; d.group.forEach(function(g, k){ g.grp = d.grps[k]; }); toPool(d.group); return; }
+      if (d.moved) showItem(d.group[0]);
     }
     else {
       /* 손가락: 탭 = 고르기/빼기 (여러 장), 두 번 탭 = 크게 보기 */
       var tap = d.pt === "touch" && !d.mod;
-      if (tap && lastTap.n === d.from && Date.now() - lastTap.t < 320) { it.pick = lastTap.was; lastTap = {}; render(); fsShow(it); return; }
-      if (tap) lastTap = { n:d.from, t:Date.now(), was:!!it.pick };
+      if (tap && lastTap.it === it && Date.now() - lastTap.t < 320) { it.pick = lastTap.was; lastTap = {}; render(); fsShow(it); return; }
+      if (tap) lastTap = { it:it, t:Date.now(), was:!!it.pick };
       clickPick(it, tap ? "cmd" : d.mod);
     }
     if (d.pt === "touch") hover = -1;
     render();
   });
-  cv.addEventListener("pointercancel", function(){ drag = null; poolSec.classList.remove("drop"); schedule(); });
+  cv.addEventListener("pointercancel", dragCancel);
 
   $("stage").addEventListener("dragover", function(ev){
     if (!poolDragIt) return;
@@ -1453,6 +1488,7 @@
     var cmd = ev.metaKey || ev.ctrlKey;
     if (cmd && (ev.code === "KeyS" || ev.key === "s" || ev.key === "S")) { ev.preventDefault(); if (t === $("sheetName")) t.blur(); saveSheet(false); return; }
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (drag && drag.active) { if (ev.key === "Escape") dragCancel(); return; }
     if ($("keys").classList.contains("on")) { if (ev.key === "Escape" || ev.key === "?") keys(false); return; }
     if (!$("webView").hidden) {
       if (ev.key === "Escape") webClose();
