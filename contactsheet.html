@@ -294,8 +294,6 @@
     #fsBox { padding:0; gap:8px; }
     #fs .bot { display:flex; padding:12px 15px calc(12px + env(safe-area-inset-bottom)); }
     #fsClose { display:none; }
-    #pbSolo { display:none; }
-    body.spread #pbSolo { display:inline; }
     #top .tr { gap:14px; }
     #fsBar { display:flex; width:100%; justify-content:space-between; }
     #fsBar button { padding:6px 0; min-width:56px; }
@@ -421,7 +419,7 @@
   <span class="r"></span>
 </footer>
 
-<div id="pickbar" hidden><span id="pbN"></span><button id="pbAll">All</button><button id="pbDot">Dot</button><button id="pbL" aria-label="Rotate left">↺</button><button id="pbR" aria-label="Rotate right">↻</button><button id="pbSolo">Solo</button><button id="pbView">View</button><button id="pbPool">Pool</button><button id="pbDone">Done</button></div>
+<div id="pickbar" hidden><span id="pbN"></span><button id="pbAll">All</button><button id="pbDot">Dot</button><button id="pbL" aria-label="Rotate left">↺</button><button id="pbR" aria-label="Rotate right">↻</button><button id="pbView">View</button><button id="pbPool">Pool</button><button id="pbDone">Done</button></div>
 <nav id="tabs" aria-label="Tools"><button data-t="library">Library</button><button data-t="photos">Photos</button><button data-t="layout">Layout</button><button data-t="select">Dot</button><button data-t="color">Color</button><button data-t="export">Export</button></nav>
 </div>
 
@@ -445,10 +443,9 @@
       <dt>⌘A · Esc</dt><dd>Pick all · none</dd>
       <dt>1 · 0</dt><dd>Red dot · clear</dd>
       <dt class="grp">Arrange</dt>
-      <dt>Drag</dt><dd>Reorder — the pairs re-form live while you drag. Drop on the left or right half of a photo to land before or after it. Esc cancels</dd>
-      <dt>⌥ ← →</dt><dd>Move picked one step</dd>
+      <dt>Drag</dt><dd>Spreads: drop on a page and the photo goes on that page; the page it left stays empty. Contact sheet: the order shifts live. Esc cancels</dd>
+      <dt>⌥ ← →</dt><dd>Move picked one step (contact sheet)</dd>
       <dt>X</dt><dd>Swap left and right page</dd>
-      <dt>S</dt><dd>One photo on a spread — press again: across · left page · right page · back to a pair</dd>
       <dt>⌘[ ⌘]</dt><dd>Rotate</dd>
       <dt>Del</dt><dd>To pool</dd>
       <dt class="grp">Other</dt>
@@ -486,7 +483,9 @@
   var vf = "all", V = [];
   function buildView(){
     V = [];
+    var sp = S.mode === "spread";
     items.forEach(function(it, i){
+      if (it.hole && (!sp || vf !== "all")) return;
       if (vf === "all") V.push(i);
       else if (!it.blank && (vf === "sel" ? it.sel : !it.sel)) V.push(i);
     });
@@ -621,11 +620,18 @@
     return g;
   }
 
+  /* 빈 쪽: 스프레드 보기에서 사진을 빼면 그 자리에 남는 빈 페이지 */
+  function makeHole(g){ var h = { id:++uid, name:"", url:"", blank:true, hole:true, ok:false, sel:false }; if (g !== undefined) h.grp = g; return h; }
+
   /* ---------- pool ---------- */
   function toPool(list){
     list = list.filter(function(it){ return !it.blank; });
     if (!list.length) return;
-    list.forEach(function(it){ var k = items.indexOf(it); if (k >= 0) items.splice(k, 1); it.sel = false; it.pick = false; pool.push(it); });
+    list.forEach(function(it){
+      var k = items.indexOf(it);
+      if (k >= 0) { if (S.mode === "spread") items[k] = makeHole(it.grp); else items.splice(k, 1); }
+      it.sel = false; it.pick = false; pool.push(it);
+    });
     if (list.indexOf(anchorIt) >= 0 || list.indexOf(curIt) >= 0) { anchorIt = curIt = null; basePick = []; }
     pool.sort(function(a, b){ return a.id - b.id; });
     hover = -1; renderPool(); render();
@@ -634,6 +640,7 @@
   function fromPool(list, before){
     list.forEach(function(it){
       var k = pool.indexOf(it); if (k >= 0) pool.splice(k, 1);
+      if (before && before.hole && items.indexOf(before) >= 0) { items[items.indexOf(before)] = it; if (before.grp !== undefined) it.grp = before.grp; return; }
       if (before && items.indexOf(before) >= 0) {
         items.splice(items.indexOf(before), 0, it);
         if (before.grp !== undefined) it.grp = before.grp;
@@ -664,17 +671,15 @@
 
   /* ---------- 스프레드: 두 쪽 펼침. 순서대로 둘씩 짝, Solo는 혼자 한 스프레드, 시트 나눔에선 새로 짝 ---------- */
   function pageAsp(){ if (S.pageR === "A") return 1 / Math.SQRT2; var q = String(S.pageR).split(":"); return (+q[0] || 4) / (+q[1] || 5); }
-  /* Solo: 한 장만 쓰는 스프레드. A = 두 쪽에 걸쳐 가운데 / L = 왼쪽 쪽만 / R = 오른쪽 쪽만 */
-  function soloOf(it){ var v = it && it.solo; return v === true || v === 1 ? "A" : v === "A" || v === "L" || v === "R" ? v : ""; }
+  /* 스프레드는 고정된 두 쪽: 보이는 순서대로 [왼쪽, 오른쪽]. 빈 쪽(hole)도 자리를 차지함. 시트 나눔에선 새 스프레드 */
   function pairUp(start, end){
     var out = [], open = null, g;
     for (var vk = start; vk < end; vk++) {
-      var it = items[V[vk]]; if (!it || it.blank) continue;
+      var it = items[V[vk]]; if (!it || (it.blank && !it.hole)) continue;
       if (open && it.grp !== g) open = null;
       g = it.grp;
-      if (soloOf(it)) { open = null; out.push({ ks:[vk], solo:soloOf(it), g:it.grp }); continue; }
       if (open) { open.ks.push(vk); open = null; }
-      else { open = { ks:[vk], solo:false, g:it.grp }; out.push(open); }
+      else { open = { ks:[vk], g:it.grp }; out.push(open); }
     }
     return out;
   }
@@ -736,15 +741,19 @@
       var its = x.ks.map(function(vk){ return items[V[vk]]; });
       function add(j, box, img){ P.list.push({ it:its[j], n:V[x.ks[j]], box:box, img:img, lab:{ x:box.x, y:ly, w:box.w } }); }
       P.pages.push(L, R);
-      if (x.solo) { var sb = x.solo === "L" ? L : x.solo === "R" ? R : A; add(0, sb, fitIn(its[0], inset(sb, m))); }
-      else if (S.fit === "pair" && its.length === 2 && its[0].ok && its[1].ok) {
+      var photos = its.filter(function(i){ return !i.hole; });
+      its.forEach(function(it, j){ if (it.hole) add(j, j ? R : L, null); });
+      if (S.fit === "pair" && photos.length === 1) {   /* 같은 높이 보기: 한 장짜리는 웹사이트처럼 가운데 */
+        var j1 = its.indexOf(photos[0]); add(j1, j1 ? R : L, fitIn(photos[0], inset(A, m)));
+      }
+      else if (S.fit === "pair" && photos.length === 2 && its[0].ok && its[1].ok) {
         var d0 = dims(its[0]), d1 = dims(its[1]), r0 = d0[0] / d0[1], r1 = d1[0] / d1[1], ig = Math.max(2 * m, b.gg);
         var h = Math.max(1, Math.min(ph - 2 * m, (sw - 2 * m - ig) / (r0 + r1))), tw = h * (r0 + r1) + ig;
         var ix = X + (sw - tw) / 2, iy = Y + (ph - h) / 2;
         add(0, L, { x:ix, y:iy, w:h * r0, h:h });
         add(1, R, { x:ix + h * r0 + ig, y:iy, w:h * r1, h:h });
       }
-      else its.forEach(function(it, j){ var pg = j ? R : L; add(j, pg, fitIn(it, inset(pg, m))); });
+      else its.forEach(function(it, j){ if (it.hole) return; var pg = j ? R : L; add(j, pg, fitIn(it, inset(pg, m))); });
     });
     return P;
   }
@@ -760,6 +769,7 @@
     P.pages.forEach(function(p){ c.fillRect(p.x, p.y, p.w, p.h); });
     P.list.forEach(function(p){
       var it = p.it, n = p.n, x = p.box.x, y = p.box.y, cw = p.box.w, ih = p.box.h;
+      if (it.hole) { if (preview) hits.push({ x:x, y:y, w:cw, h:ih, n:n, hole:true }); return; }
       if (!P.spread) { c.fillStyle = S.cell; c.fillRect(x, y, cw, ih); }
       var g = p.img || p.box;
       if (p.img) {
@@ -791,8 +801,9 @@
           c.strokeStyle = txt; c.lineWidth = lw;
           c.strokeRect(q.x - o + lw / 2, q.y - o + lw / 2, q.w + 2 * o - lw, q.h + 2 * o - lw);
         }
-        if (dropAt === n) {
-          c.strokeStyle = "#e1251b"; c.lineWidth = 3 * s; c.strokeRect(q.x + 1.5 * s, q.y + 1.5 * s, q.w - 3 * s, q.h - 3 * s);
+        if (dropAt === n || (P.spread && drag && drag.active && drag.group[0] === it)) {
+          if (P.spread && drag && drag.active) { c.strokeStyle = "#e1251b"; c.lineWidth = 2 * s; c.strokeRect(x + s, y + s, cw - 2 * s, ih - 2 * s); }
+          else { c.strokeStyle = "#e1251b"; c.lineWidth = 3 * s; c.strokeRect(q.x + 1.5 * s, q.y + 1.5 * s, q.w - 3 * s, q.h - 3 * s); }
         } else if (hover === n && !(drag && drag.active) && !it.pick) {
           c.strokeStyle = "rgba(225,37,27,.75)"; c.lineWidth = 2 * s; c.strokeRect(q.x + s, q.y + s, q.w - 2 * s, q.h - 2 * s);
         }
@@ -925,22 +936,49 @@
   }
   function dragTo(ev){
     var hb = hitBox(ev); drag.cx = hb.x; drag.cy = hb.y;
+    if (S.mode === "spread" && drag.slots) return slotTo(hb);
     if (!hb.h) return;
     var T = items[hb.h.n]; if (!T || T.blank || drag.group.indexOf(T) >= 0) return;
     var after = hb.x > hb.h.x + hb.h.w / 2, key = T.id + (after ? ">" : "<");
     if (key === drag.key) return;
     drag.key = key; moveGroup(drag.group, T, after); drag.moved = true;
   }
+  /* 스프레드 보기: 쪽이 곧 자리. 놓은 쪽으로 들어가고, 그 쪽에 있던 사진은 떠난 자리로 (빈 쪽이면 떠난 자리가 빈 쪽이 됨).
+     계산은 항상 끌기 시작한 상태에서 다시 하므로 왔다 갔다 해도 꼬이지 않음 */
+  function padSlots(arr){
+    var out = [], gs = [];
+    arr.forEach(function(i){ if (i.blank && !i.hole) return; var g = i.grp; if (!gs.length || gs[gs.length - 1].g !== g) gs.push({ g:g, l:[] }); gs[gs.length - 1].l.push(i); });
+    if (!gs.length) gs.push({ g:undefined, l:[] });
+    gs.forEach(function(x){ if (x.l.length % 2) x.l.push(makeHole(x.g)); x.l.push(makeHole(x.g), makeHole(x.g)); out.push.apply(out, x.l); });
+    return out;
+  }
+  function slotTo(hb){
+    if (!hb.h) return;
+    var b = hb.h.n;   /* 지금 화면의 자리 번호 = 시작 상태의 자리 번호 (길이가 같음) */
+    if (drag.slot === b) return;
+    var O = drag.orig, P = drag.group.map(function(g){ return O.indexOf(g); }).sort(function(x, y){ return x - y; });
+    var d = b - P[0], Q = P.map(function(p){ return p + d; });
+    var gOf = function(k){ return drag.grps[k]; };
+    if (Q.some(function(q){ return q < 0 || q >= O.length || gOf(q) !== gOf(b); })) return;
+    drag.slot = b;
+    drag.all.forEach(function(it, k){ it.grp = drag.allG[k]; });
+    var arr = O.slice(), inP = {}, inQ = {};
+    P.forEach(function(p){ inP[p] = 1; }); Q.forEach(function(q){ inQ[q] = 1; });
+    var displaced = Q.filter(function(q){ return !inP[q]; }), freed = P.filter(function(p){ return !inQ[p]; });
+    P.forEach(function(p, k){ var it = O[p]; arr[Q[k]] = it; if (gOf(Q[k]) !== undefined) it.grp = gOf(Q[k]); else delete it.grp; });
+    displaced.forEach(function(q, k){ var it = O[q], f = freed[k]; arr[f] = it; if (gOf(f) !== undefined) it.grp = gOf(f); else delete it.grp; });
+    items = arr; drag.moved = true;
+  }
   function dragCancel(){
     if (!drag) return;
-    if (drag.active && drag.orig) { items = drag.orig; drag.group.forEach(function(g, k){ g.grp = drag.grps[k]; }); }
+    if (drag.active && drag.orig) { items = drag.orig; drag.all.forEach(function(it, k){ it.grp = drag.allG[k]; }); }
     drag = null; cv.style.cursor = "default"; poolSec.classList.remove("drop"); render();
   }
   cv.addEventListener("pointerdown", function(ev){
     if (ev.button !== 0) return;
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     var n = hitAt(ev), mod = ev.shiftKey ? "shift" : (ev.metaKey || ev.ctrlKey) ? "cmd" : "";
-    if (n < 0) { if (!mod) { clearPicks(); render(); } return; }
+    if (n < 0 || items[n].hole) { if (!mod) { clearPicks(); render(); } return; }
     drag = { from:n, it:items[n], x:ev.clientX, y:ev.clientY, active:false, mod:mod, group:[], overPool:false, pt:ev.pointerType };
     cv.setPointerCapture(ev.pointerId);
   });
@@ -950,7 +988,9 @@
         drag.active = true;
         if (!drag.it.pick) clickPick(drag.it, "");
         drag.group = picked();
-        drag.orig = items.slice(); drag.grps = drag.group.map(function(g){ return g.grp; });
+        if (S.mode === "spread" && vf === "all") { items = padSlots(items); drag.slots = true; render(); }
+        drag.orig = items.slice(); drag.all = items.slice(); drag.allG = items.map(function(i){ return i.grp; });
+        drag.grps = drag.orig.map(function(i){ return i.grp; });
         hover = -1;
       }
       if (drag.active) {
@@ -961,7 +1001,7 @@
       }
       return;
     }
-    var n = hitAt(ev);
+    var n = hitAt(ev); if (n >= 0 && items[n].hole) n = -1;
     if (n !== hover) { hover = n; cv.style.cursor = n >= 0 ? "grab" : "default"; schedule(); }
   });
   cv.addEventListener("pointerup", function(){
@@ -969,7 +1009,7 @@
     var d = drag; drag = null; cv.style.cursor = "grab"; poolSec.classList.remove("drop");
     var it = d.it;
     if (d.active) {
-      if (d.overPool) { items = d.orig; d.group.forEach(function(g, k){ g.grp = d.grps[k]; }); toPool(d.group); return; }
+      if (d.overPool) { items = d.orig; d.all.forEach(function(it, k){ it.grp = d.allG[k]; }); toPool(d.group); return; }
       if (d.moved) showItem(d.group[0]);
     }
     else {
@@ -1378,7 +1418,6 @@
     var p = picked(); $("pickbar").hidden = !p.length; if (!p.length) return;
     $("pbN").textContent = p.length + " picked";
     $("pbDot").textContent = p.every(function(i){ return i.sel; }) ? "Undot" : "Dot";
-    var nx = { "":"Solo", A:"Left", L:"Right", R:"Pair" }; $("pbSolo").textContent = nx[soloOf(p[0])];
   }
   $("pbAll").onclick = function(){ var all = viewList(); setPicks(all); anchorIt = all[0] || null; curIt = all[all.length - 1] || null; basePick = []; render(); };
   $("pbDot").onclick = function(){ var p = picked(), on = !p.every(function(i){ return i.sel; }); p.forEach(function(i){ i.sel = on; }); render(); };
@@ -1386,7 +1425,6 @@
   $("pbR").onclick = function(){ rotate(picked(), 90); };
   $("pbView").onclick = function(){ var it = curIt && curIt.pick ? curIt : picked()[0]; if (it) fsShow(it); };
   $("pbPool").onclick = function(){ toPool(picked()); };
-  $("pbSolo").onclick = function(){ soloToggle(picked()); };
   $("pbDone").onclick = function(){ clearPicks(); render(); };
   function placeStatus(){
     var s = $("status");
@@ -1407,7 +1445,7 @@
   }
   function spreadAt(it){
     var k = V.indexOf(items.indexOf(it)), sp = pairUp(0, V.length);
-    for (var i = 0; i < sp.length; i++) if (sp[i].ks.indexOf(k) >= 0) return { i:i, n:sp.length, list:sp[i].ks.map(function(q){ return items[V[q]]; }) };
+    for (var i = 0; i < sp.length; i++) if (sp[i].ks.indexOf(k) >= 0) return { i:i, n:sp.length, slots:sp[i].ks.map(function(q){ return items[V[q]]; }), list:sp[i].ks.map(function(q){ return items[V[q]]; }).filter(function(x){ return !x.hole; }) };
     return null;
   }
   function fsShow(it){
@@ -1506,7 +1544,6 @@
       else if (ev.key === "1") mark(fsTargets(), true);
       else if (ev.key === "0") mark(fsTargets(), false);
       else if (ev.key === "x" || ev.key === "X") { swapPair(fsIt); fsShow(fsIt); }
-      else if (ev.key === "s" || ev.key === "S") { soloToggle(fsTargets()); fsShow(fsIt); }
       return;
     }
     if (cmd && (ev.code === "KeyA" || ev.key === "a" || ev.key === "A")) {
@@ -1536,24 +1573,17 @@
     else if (ev.key === "f" || ev.key === "F") setView(vf === "all" ? "sel" : vf === "sel" ? "unsel" : "all");
     else if (ev.key === "Delete" || ev.key === "Backspace") { var dl = targets(); if (dl.length) { ev.preventDefault(); toPool(dl); } }
     else if (ev.key === "2") setMode(S.mode === "spread" ? "sheet" : "spread");
-    else if (ev.key === "s" || ev.key === "S") soloToggle(targets());
     else if (ev.key === "x" || ev.key === "X") { var xt = target(); if (xt) swapPair(xt); }
   });
 
   /* ---------- 짝 다루기 ---------- */
-  /* S를 누를 때마다: 짝 → 한 장(가운데) → 한 장(왼쪽) → 한 장(오른쪽) → 짝 */
-  var SOLO_NEXT = { "":"A", A:"L", L:"R", R:"" }, SOLO_SAY = { "":"Paired", A:"One photo · across the spread", L:"One photo · left page", R:"One photo · right page" };
-  function soloToggle(list){
-    if (!list.length) return say("Click a photo first.");
-    var v = SOLO_NEXT[soloOf(list[0])];
-    list.forEach(function(x){ x.solo = v || false; });
-    render(); updPick(); say(SOLO_SAY[v] + (S.mode === "spread" ? "" : " — shows in spread view (2)"));
-  }
   function swapPair(it){
     if (S.mode !== "spread") return say("Swap works in spread view (2).");
-    var sp = spreadAt(it); if (!sp || sp.list.length < 2) return;
-    var a = items.indexOf(sp.list[0]), b = items.indexOf(sp.list[1]);
-    items[a] = sp.list[1]; items[b] = sp.list[0];
+    var sp = spreadAt(it); if (!sp) return;
+    if (sp.slots.length < 2) sp.slots.push(null);
+    var a = items.indexOf(sp.slots[0]);
+    if (!sp.slots[1]) { items.splice(a, 0, makeHole(it.grp)); render(); return; }   /* 마지막 한 장: 오른쪽으로 */
+    var b = items.indexOf(sp.slots[1]); items[a] = sp.slots[1]; items[b] = sp.slots[0];
     render();
   }
   /* 고른 사진을 한 칸 앞/뒤로 (보이는 순서 기준). 시트 경계에선 옆 시트로 넘어감 */
@@ -1629,11 +1659,11 @@
     var L = ["# contact sheet list · " + new Date().toISOString().slice(0, 10) + (setName ? " · set=" + setName : "")];
     ["cols", "rows", "labels", "mode"].forEach(function(k){ L.push("#" + k + " " + S[k]); });
     var g = null;
-    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) || soloOf(i) ? "\t" + rot(i) : "") + (soloOf(i) ? "\tsolo" + (soloOf(i) === "A" ? "" : soloOf(i)) : ""); }
+    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) ? "\t" + rot(i) : ""); }
     items.forEach(function(i){
-      if (i.blank) return;
+      if (i.blank && !i.hole) return;
       if (i.grp !== undefined && i.grp !== g) { g = i.grp; L.push("", "#sheet " + (groupTitles[g] || String(g + 1))); }
-      L.push(line(i));
+      L.push(i.hole ? "\u25A1\t(empty page)" : line(i));
     });
     if (pool.length) { L.push("", "#pool"); pool.forEach(function(i){ L.push(line(i)); }); }
     return L.join("\n") + "\n";
@@ -1658,6 +1688,7 @@
       m = /^#sheet\s*(.*)$/.exec(ln); if (m) { g = nGroups++; titles[g] = m[1] || String(g + 1); inPool = false; return; }
       if (/^#pool/.test(ln)) { inPool = true; return; }
       if (ln[0] === "#") return;
+      if (ln[0] === "\u25A1") { if (!inPool) ord.push(makeHole(g)); return; }
       var p = ln.split("\t");
       if (p.length < 2) p = ["○", ln.trim(), ""];
       var name = p[1].trim(), src = (p[2] || "").trim(), sel = p[0].trim() === "●";
@@ -1665,7 +1696,7 @@
       used[name] = 1;
       var it = have[name];
       if (!it) { it = makeItem(name, src, g); if (!src) it.missing = true; }
-      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; var sm = /^solo([LR]?)$/.exec((p[4] || "").trim()); it.solo = sm ? (sm[1] || "A") : false; if (g !== undefined) it.grp = g; else delete it.grp;
+      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; if (g !== undefined) it.grp = g; else delete it.grp;
       (inPool ? pl : ord).push(it);
     });
     if (!ord.length && !pl.length) return say("No photos in the list.");
@@ -1686,12 +1717,11 @@
     var o = {};
     SET_S.forEach(function(k){ o[k] = S[k]; });
     return JSON.stringify({
-      order: items.filter(function(i){ return !i.blank; }).map(keyOf),
+      order: items.filter(function(i){ return !i.blank || i.hole; }).map(function(i){ return i.hole ? "\u2205" : keyOf(i); }),
       grp: items.concat(pool).reduce(function(o, i){ if (!i.blank) o[keyOf(i)] = i.grp; return o; }, {}),
       pool: pool.map(keyOf),
       sel: items.concat(pool).filter(function(i){ return i.sel; }).map(keyOf),
       rot: items.concat(pool).reduce(function(o, i){ if (!i.blank && rot(i)) o[keyOf(i)] = rot(i); return o; }, {}),
-      solo: items.concat(pool).reduce(function(o, i){ if (!i.blank && soloOf(i)) o[keyOf(i)] = soloOf(i); return o; }, {}),
       S: o
     });
   }
@@ -1701,20 +1731,28 @@
     function take(list){ return (list || []).map(function(k){ var it = all[k]; if (!it || used[k]) return null; used[k] = 1; return it; }).filter(Boolean); }
     var ord = take(sv.order), pl = take(sv.pool);
     items.forEach(function(i){ if (!used[keyOf(i)]) ord.push(i); });
-    var sel = {}, solo = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; }); if (Array.isArray(sv.solo)) sv.solo.forEach(function(k){ solo[k] = "A"; }); else if (sv.solo) solo = sv.solo;
-    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.solo = solo[keyOf(i)] || false; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
+    var sel = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; });
+    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
     items = ord; pool = pl; renderPool();
   }
+  /* 정리: 시트 나눔마다 묶고 (시트 보기는 빈 칸으로 쪽 맞춤), 스프레드의 빈 쪽은 끝에 남은 것과 통째로 빈 스프레드만 지움 */
+  function tidyHoles(g){
+    var out = [];
+    for (var k = 0; k < g.length; k += 2) { var a = g[k], b = g[k + 1]; if (a.hole && (!b || b.hole)) continue; out.push(a); if (b) out.push(b); }
+    while (out.length && out[out.length - 1].hole) out.pop();
+    return out;
+  }
   function normalize(){
-    if (maxGrp() === undefined) return;
-    var real = items.filter(function(i){ return !i.blank; });
+    var keep = items.filter(function(i){ return !i.blank || i.hole; }), dragging = drag && drag.active;
+    if (maxGrp() === undefined) { items = dragging ? keep : tidyHoles(keep); return; }
     var groups = [];
-    real.forEach(function(i){ var g = i.grp | 0; (groups[g] = groups[g] || []).push(i); });
-    var per = S.cols * S.rows, out = [];
+    keep.forEach(function(i){ var g = i.grp | 0; (groups[g] = groups[g] || []).push(i); });
+    var per = S.cols * S.rows, out = [], real = 0;
     groups.forEach(function(g){
       if (!g || !g.length) return;
-      if (out.length && S.mode !== "spread") while (out.length % per) out.push({ id:0, name:"", url:"", blank:true, ok:false, sel:false });
-      out.push.apply(out, g);
+      if (!dragging) g = tidyHoles(g);
+      if (out.length && S.mode !== "spread") while (real % per) { out.push({ id:0, name:"", url:"", blank:true, ok:false, sel:false }); real++; }
+      out.push.apply(out, g); real += g.filter(function(i){ return !i.hole; }).length;
     });
     items = out;
   }
@@ -1772,14 +1810,14 @@
     return Promise.all([run(), run(), run(), run()]);
   }
 
-  function rec(i){ var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; if (soloOf(i)) o.solo = soloOf(i); return o; }
+  function rec(i){ if (i.hole) { var h = { hole:1 }; if (i.grp !== undefined) h.grp = i.grp; return h; } var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; return o; }
   function makeThumb(w, q){
     var r = ranges(); if (!items.length) return "";
     var W = w || 360, H = Math.round(W / aspect), c = document.createElement("canvas"); c.width = W; c.height = H;
     try { draw(c.getContext("2d"), W, H, r[0][0], r[0][1], false); return c.toDataURL("image/jpeg", q || .72); } catch(e) { return ""; }
   }
   function sheetData(){
-    var real = items.filter(function(i){ return !i.blank; });
+    var real = items.filter(function(i){ return !i.blank || i.hole; });
     var d = { S:{}, vf:vf, set:setName, titles:groupTitles, items:real.map(rec), pool:pool.map(rec) };
     SET_S.forEach(function(k){ d.S[k] = S[k]; });
     return d;
@@ -1967,8 +2005,9 @@
       groupTitles = d.titles || []; setName = d.set || null;
       var lost = 0, jobs = [];
       function mk(r){
+        if (r.hole) return makeHole(r.grp);
         var it = makeItem(r.name, r.src || "", r.grp);
-        it.sel = !!r.sel; it.rot = r.rot | 0; it.solo = r.solo === 1 || r.solo === true ? "A" : r.solo || false;
+        it.sel = !!r.sel; it.rot = r.rot | 0;
         var key = gh ? r.photo : (r.bkey || r.photo);
         if (key) {
           it.photo = r.photo; it.bkey = key;
