@@ -448,7 +448,7 @@
       <dt>Drag</dt><dd>Reorder — in spread view this changes the pairs</dd>
       <dt>⌥ ← →</dt><dd>Move picked one step</dd>
       <dt>X</dt><dd>Swap left and right page</dd>
-      <dt>S</dt><dd>Solo — the photo gets a spread to itself</dd>
+      <dt>S</dt><dd>One photo on a spread — press again: across · left page · right page · back to a pair</dd>
       <dt>⌘[ ⌘]</dt><dd>Rotate</dd>
       <dt>Del</dt><dd>To pool</dd>
       <dt class="grp">Other</dt>
@@ -664,13 +664,15 @@
 
   /* ---------- 스프레드: 두 쪽 펼침. 순서대로 둘씩 짝, Solo는 혼자 한 스프레드, 시트 나눔에선 새로 짝 ---------- */
   function pageAsp(){ if (S.pageR === "A") return 1 / Math.SQRT2; var q = String(S.pageR).split(":"); return (+q[0] || 4) / (+q[1] || 5); }
+  /* Solo: 한 장만 쓰는 스프레드. A = 두 쪽에 걸쳐 가운데 / L = 왼쪽 쪽만 / R = 오른쪽 쪽만 */
+  function soloOf(it){ var v = it && it.solo; return v === true || v === 1 ? "A" : v === "A" || v === "L" || v === "R" ? v : ""; }
   function pairUp(start, end){
     var out = [], open = null, g;
     for (var vk = start; vk < end; vk++) {
       var it = items[V[vk]]; if (!it || it.blank) continue;
       if (open && it.grp !== g) open = null;
       g = it.grp;
-      if (it.solo) { open = null; out.push({ ks:[vk], solo:true, g:it.grp }); continue; }
+      if (soloOf(it)) { open = null; out.push({ ks:[vk], solo:soloOf(it), g:it.grp }); continue; }
       if (open) { open.ks.push(vk); open = null; }
       else { open = { ks:[vk], solo:false, g:it.grp }; out.push(open); }
     }
@@ -734,7 +736,7 @@
       var its = x.ks.map(function(vk){ return items[V[vk]]; });
       function add(j, box, img){ P.list.push({ it:its[j], n:V[x.ks[j]], box:box, img:img, lab:{ x:box.x, y:ly, w:box.w } }); }
       P.pages.push(L, R);
-      if (x.solo) add(0, A, fitIn(its[0], inset(A, m)));
+      if (x.solo) { var sb = x.solo === "L" ? L : x.solo === "R" ? R : A; add(0, sb, fitIn(its[0], inset(sb, m))); }
       else if (S.fit === "pair" && its.length === 2 && its[0].ok && its[1].ok) {
         var d0 = dims(its[0]), d1 = dims(its[1]), r0 = d0[0] / d0[1], r1 = d1[0] / d1[1], ig = Math.max(2 * m, b.gg);
         var h = Math.max(1, Math.min(ph - 2 * m, (sw - 2 * m - ig) / (r0 + r1))), tw = h * (r0 + r1) + ig;
@@ -1341,7 +1343,7 @@
     var p = picked(); $("pickbar").hidden = !p.length; if (!p.length) return;
     $("pbN").textContent = p.length + " picked";
     $("pbDot").textContent = p.every(function(i){ return i.sel; }) ? "Undot" : "Dot";
-    $("pbSolo").textContent = p.every(function(i){ return i.solo; }) ? "Pair" : "Solo";
+    var nx = { "":"Solo", A:"Left", L:"Right", R:"Pair" }; $("pbSolo").textContent = nx[soloOf(p[0])];
   }
   $("pbAll").onclick = function(){ var all = viewList(); setPicks(all); anchorIt = all[0] || null; curIt = all[all.length - 1] || null; basePick = []; render(); };
   $("pbDot").onclick = function(){ var p = picked(), on = !p.every(function(i){ return i.sel; }); p.forEach(function(i){ i.sel = on; }); render(); };
@@ -1503,11 +1505,13 @@
   });
 
   /* ---------- 짝 다루기 ---------- */
+  /* S를 누를 때마다: 짝 → 한 장(가운데) → 한 장(왼쪽) → 한 장(오른쪽) → 짝 */
+  var SOLO_NEXT = { "":"A", A:"L", L:"R", R:"" }, SOLO_SAY = { "":"Paired", A:"One photo · across the spread", L:"One photo · left page", R:"One photo · right page" };
   function soloToggle(list){
     if (!list.length) return say("Click a photo first.");
-    var on = !list.every(function(x){ return x.solo; });
-    list.forEach(function(x){ x.solo = on; });
-    render(); say((on ? "Solo" : "Paired") + (S.mode === "spread" ? "" : " — shows in spread view"));
+    var v = SOLO_NEXT[soloOf(list[0])];
+    list.forEach(function(x){ x.solo = v || false; });
+    render(); updPick(); say(SOLO_SAY[v] + (S.mode === "spread" ? "" : " — shows in spread view (2)"));
   }
   function swapPair(it){
     if (S.mode !== "spread") return say("Swap works in spread view (2).");
@@ -1589,7 +1593,7 @@
     var L = ["# contact sheet list · " + new Date().toISOString().slice(0, 10) + (setName ? " · set=" + setName : "")];
     ["cols", "rows", "labels", "mode"].forEach(function(k){ L.push("#" + k + " " + S[k]); });
     var g = null;
-    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) || i.solo ? "\t" + rot(i) : "") + (i.solo ? "\tsolo" : ""); }
+    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) || soloOf(i) ? "\t" + rot(i) : "") + (soloOf(i) ? "\tsolo" + (soloOf(i) === "A" ? "" : soloOf(i)) : ""); }
     items.forEach(function(i){
       if (i.blank) return;
       if (i.grp !== undefined && i.grp !== g) { g = i.grp; L.push("", "#sheet " + (groupTitles[g] || String(g + 1))); }
@@ -1625,7 +1629,7 @@
       used[name] = 1;
       var it = have[name];
       if (!it) { it = makeItem(name, src, g); if (!src) it.missing = true; }
-      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; it.solo = (p[4] || "").trim() === "solo"; if (g !== undefined) it.grp = g; else delete it.grp;
+      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; var sm = /^solo([LR]?)$/.exec((p[4] || "").trim()); it.solo = sm ? (sm[1] || "A") : false; if (g !== undefined) it.grp = g; else delete it.grp;
       (inPool ? pl : ord).push(it);
     });
     if (!ord.length && !pl.length) return say("No photos in the list.");
@@ -1651,7 +1655,7 @@
       pool: pool.map(keyOf),
       sel: items.concat(pool).filter(function(i){ return i.sel; }).map(keyOf),
       rot: items.concat(pool).reduce(function(o, i){ if (!i.blank && rot(i)) o[keyOf(i)] = rot(i); return o; }, {}),
-      solo: items.concat(pool).filter(function(i){ return i.solo && !i.blank; }).map(keyOf),
+      solo: items.concat(pool).reduce(function(o, i){ if (!i.blank && soloOf(i)) o[keyOf(i)] = soloOf(i); return o; }, {}),
       S: o
     });
   }
@@ -1661,8 +1665,8 @@
     function take(list){ return (list || []).map(function(k){ var it = all[k]; if (!it || used[k]) return null; used[k] = 1; return it; }).filter(Boolean); }
     var ord = take(sv.order), pl = take(sv.pool);
     items.forEach(function(i){ if (!used[keyOf(i)]) ord.push(i); });
-    var sel = {}, solo = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; }); (sv.solo || []).forEach(function(k){ solo[k] = 1; });
-    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.solo = !!solo[keyOf(i)]; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
+    var sel = {}, solo = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; }); if (Array.isArray(sv.solo)) sv.solo.forEach(function(k){ solo[k] = "A"; }); else if (sv.solo) solo = sv.solo;
+    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.solo = solo[keyOf(i)] || false; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
     items = ord; pool = pl; renderPool();
   }
   function normalize(){
@@ -1732,7 +1736,7 @@
     return Promise.all([run(), run(), run(), run()]);
   }
 
-  function rec(i){ var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; if (i.solo) o.solo = 1; return o; }
+  function rec(i){ var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; if (soloOf(i)) o.solo = soloOf(i); return o; }
   function makeThumb(w, q){
     var r = ranges(); if (!items.length) return "";
     var W = w || 360, H = Math.round(W / aspect), c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -1928,7 +1932,7 @@
       var lost = 0, jobs = [];
       function mk(r){
         var it = makeItem(r.name, r.src || "", r.grp);
-        it.sel = !!r.sel; it.rot = r.rot | 0; it.solo = !!r.solo;
+        it.sel = !!r.sel; it.rot = r.rot | 0; it.solo = r.solo === 1 || r.solo === true ? "A" : r.solo || false;
         var key = gh ? r.photo : (r.bkey || r.photo);
         if (key) {
           it.photo = r.photo; it.bkey = key;
