@@ -7,8 +7,9 @@
 <title>Contact Sheet</title>
 <script type="importmap">{ "imports": { "wasm-feature-detect": "https://cdn.jsdelivr.net/npm/wasm-feature-detect@1.8.0/dist/esm/index.js" } }</script>
 <style>
-  /* 흰 바탕 · 검정 글씨 · 글꼴 하나 · 크기 하나. 위계는 굵기와 간격으로만 */
-  :root { --fg:#000; --bg:#fff; --off:#b0b0b0; --red:#e1251b; }
+  /* 흰 바탕 · 검정 글씨 · 글꼴 하나 · 크기 하나.
+     역할은 세 가지뿐: 메뉴 이름 = 밑줄 / 이름표 = 회색 / 누르는 것·값 = 검정 (고른 값은 굵게) */
+  :root { --fg:#000; --bg:#fff; --off:#c4c4c4; --mute:#8d8d8d; --red:#e1251b; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font:400 13px/19px "Helvetica Neue", Helvetica, Arial, "Noto Sans KR", sans-serif;
@@ -32,11 +33,26 @@
   #app.nopanel { grid-template-columns:0 minmax(0,1fr) 0; column-gap:0; }
   #app.nopanel .panel { display:none; }
 
-  #top { grid-area:top; display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; gap:20px; padding:16px 0 18px; }
-  #top .tl, #top .tr { display:flex; align-items:baseline; gap:16px; min-width:0; }
-  #top .tr { justify-content:flex-end; }
-  #top .tc { display:flex; align-items:baseline; gap:14px; }
-  #sheetName { width:200px; min-width:0; }
+  #top { grid-area:top; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; padding:13px 0 15px; }
+  #top .tl, #top .tr { display:flex; align-items:center; gap:10px; min-width:0; }
+  #top .tr { justify-content:flex-end; gap:22px; }
+  #top .tc { display:flex; align-items:center; gap:14px; }
+  #sheetName { width:220px; min-width:0; }
+
+  /* 아이콘: 16px, 1px 선, 둥근 데 없음. 켜진 것 = 검정(채움), 꺼진 것 = 회색 */
+  .ic { width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--fg); }
+  .ic svg { width:16px; height:16px; display:block; fill:none; stroke:currentColor; stroke-width:1; shape-rendering:crispEdges; overflow:visible; }
+  .ic svg circle { shape-rendering:geometricPrecision; }
+  .ic svg .f { fill:currentColor; }
+  .ic:hover:not(:disabled) { text-decoration:none; }
+  .ic:disabled { color:var(--off); }
+  .ic.q { font-size:15px; line-height:24px; }
+  .icg { display:flex; align-items:center; gap:4px; }
+  #modeBox .ic[aria-pressed=false], #viewBox .ic[aria-pressed=false] { color:var(--mute); }
+  #modeBox .ic[aria-pressed=false]:hover, #viewBox .ic[aria-pressed=false]:hover { color:var(--fg); }
+  .icg .ic[aria-pressed=true] .af { fill:currentColor; }
+  .icg .ic[aria-pressed=true] .red { fill:var(--red); stroke:var(--red); }
+  .ic[aria-pressed=true]#libBtn .af { fill:currentColor; }
   #sheetName::placeholder { color:var(--off); }
   #sheetName:hover, #sheetName:focus { text-decoration:underline; text-underline-offset:2px; }
   #dirty { color:var(--red); visibility:hidden; }
@@ -50,14 +66,16 @@
   #left { grid-area:left; }
   #right { grid-area:right; }
   .panel section + section { margin-top:28px; }
-  .panel h2 { margin:0; font-size:inherit; line-height:inherit; }
-  .panel h2 button { display:flex; width:100%; justify-content:space-between; font-weight:700; }
+  .panel h2 { margin:0; font-size:inherit; line-height:inherit; font-weight:400; }
+  .panel h2 button { display:flex; width:100%; justify-content:space-between; }
   .panel h2 button:hover { text-decoration:none; }
-  .panel h2 .tri { font-weight:400; }
-  .panel .body { padding-top:8px; display:flex; flex-direction:column; gap:8px; }
+  .panel h2 .t { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; }
+  .panel h2 .tri { color:var(--mute); }
+  .panel h2 button:hover .tri { color:var(--fg); }
+  .panel .body { padding-top:10px; display:flex; flex-direction:column; gap:8px; }
   .panel section.closed .body { display:none; }
-  .row { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; }
-  .k { min-width:84px; }
+  .row { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; }
+  .k { min-width:72px; color:var(--mute); }
 
   .btn { white-space:nowrap; }
   .btn.pri { font-weight:700; }
@@ -77,7 +95,9 @@
   .sl { display:flex; flex-direction:column; gap:0; }
   .sl.off { color:var(--off); pointer-events:none; }
   .sl-top { display:flex; justify-content:space-between; align-items:baseline; }
-  .sl-k { cursor:ew-resize; user-select:none; -webkit-user-select:none; }
+  .sl-k { cursor:ew-resize; user-select:none; -webkit-user-select:none; color:var(--mute); }
+  .sl-k:hover { color:var(--fg); }
+  .u { color:var(--mute); }
   .sl-v { width:48px; text-align:right; }
   .sl-v:focus { text-decoration:underline; text-underline-offset:2px; }
   .sl-u { margin-left:1px; }
@@ -95,8 +115,15 @@
   .fd input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
 
   /* 색: 이름으로 고르기 */
-  .sw { display:flex; flex-wrap:wrap; gap:2px 14px; }
-  .sw button[aria-pressed=true] { font-weight:700; }
+  .sw { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 2px; }
+  .sw .chip { width:16px; height:16px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+  .sw .chip:hover { box-shadow:inset 0 0 0 1px #000; }
+  .sw .chip[aria-pressed=true] { outline:1px solid #000; outline-offset:2px; }
+  .sw .chip.cu { box-shadow:none; position:relative; }
+  .sw .chip.cu::before, .sw .chip.cu::after { content:""; position:absolute; left:3px; right:3px; top:7.5px; height:1px; background:#000; }
+  .sw .chip.cu::after { transform:rotate(90deg); }
+  .sw .chip.cu.on { box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+  .sw .chip.cu.on::before, .sw .chip.cu.on::after { display:none; }
   .sw input[type=color] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
 
   /* 라이브러리 */
@@ -176,16 +203,24 @@
 
   #foot { grid-area:foot; display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; gap:20px; padding:14px 0 16px; }
   #foot .r { text-align:right; }
+  #info { color:var(--mute); }
 
   /* 크게 보기 · 단축키 */
   #fs, #keys { position:fixed; inset:0; z-index:20; display:none; background:var(--bg); }
   #fs { flex-direction:column; }
   #fs.on { display:flex; }
   #fs .top, #fs .bot { flex:none; display:flex; justify-content:space-between; align-items:baseline; gap:20px; padding:16px 20px; }
-  #fs .img { flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; padding:0 20px; }
-  #fs img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
-  #fs .dot { position:absolute; width:14px; height:14px; border-radius:50%; background:var(--red); display:none; }
-  #fs.sel .dot { display:block; }
+  #fs .top .r { display:flex; gap:20px; align-items:baseline; }
+  #fsPos { color:var(--mute); }
+  #fs .bot { display:none; }
+  /* 크게 보기: 한 장, 또는 스프레드 두 장을 같은 높이로 나란히 */
+  #fsBox { flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; gap:24px; padding:0 20px 44px; }
+  #fs .fp { position:relative; flex:none; }
+  #fs .fp[hidden] { display:none; }
+  #fs .fp img { position:absolute; left:50%; top:50%; display:block; transform:translate(-50%,-50%); }
+  #fs .fp.ho::after { content:""; position:absolute; left:0; right:0; bottom:-14px; height:1px; background:var(--fg); }
+  #fs .dot { position:absolute; left:12px; top:12px; width:14px; height:14px; border-radius:50%; background:var(--red); display:none; }
+  #fs .fp.sel .dot { display:block; }
   #keys { z-index:30; overflow:auto; padding:16px 20px; }
   #keys.on { display:block; }
   #keys .box { max-width:640px; }
@@ -197,6 +232,10 @@
 
   /* 모바일 전용 요소: 데스크톱에선 숨김 */
   #tabs, #pickbar, #fsBar { display:none; }
+  #ghForm .hint, #poolCount, #wHint { color:var(--mute); }
+  .body0 { display:flex; flex-direction:column; gap:8px; }
+  .body0 + .body0 { margin-top:6px; }
+  .body0:empty { display:none; }
 
   /* 모바일: 사진 편집 앱처럼 — 위 이름·쪽수 / 가운데 캔버스 / 아래 도구 시트 / 맨 아래 탭 */
   @media (max-width: 820px) {
@@ -252,9 +291,12 @@
     .lvh button { padding:4px 0; }
 
     #fs .top { padding:calc(14px + env(safe-area-inset-top)) 15px 14px; }
-    #fs .img { padding:0; }
-    #fs .bot { padding:12px 15px calc(12px + env(safe-area-inset-bottom)); }
-    #fs .bot > .hint, #fsClose { display:none; }
+    #fsBox { padding:0; gap:8px; }
+    #fs .bot { display:flex; padding:12px 15px calc(12px + env(safe-area-inset-bottom)); }
+    #fsClose { display:none; }
+    #pbSolo { display:none; }
+    body.spread #pbSolo { display:inline; }
+    #top .tr { gap:14px; }
     #fsBar { display:flex; width:100%; justify-content:space-between; }
     #fsBar button { padding:6px 0; min-width:56px; }
     #fsBar #fsMark { text-align:center; }
@@ -272,10 +314,9 @@
 <div id="app">
 <header id="top">
   <div class="tl">
-    <b>Contact Sheet</b>
     <input id="sheetName" type="text" maxlength="80" spellcheck="false" placeholder="Untitled" aria-label="Contact sheet name">
     <span id="dirty" title="Unsaved changes">●</span>
-    <button id="saveTop" class="btn" title="Save (⌘S)">Save</button>
+    <button id="saveTop" class="ic" title="Save  ⌘S" aria-label="Save"><svg viewBox="0 0 16 16"><path d="M8.5 1.5v9M5.5 7.5l3 3 3-3M2.5 13.5h12"/></svg></button>
   </div>
   <div class="tc">
     <button id="prev" aria-label="Previous sheet">←</button>
@@ -283,10 +324,20 @@
     <button id="next" aria-label="Next sheet">→</button>
   </div>
   <div class="tr">
-    <span id="viewBox"></span>
-    <button id="libBtn" class="ib" title="Library grid (L)">Library</button>
-    <button id="keysBtn" class="ib" title="Shortcuts (?)">Keys</button>
-    <button id="panelBtn" class="ib" title="Hide panels (H)" aria-expanded="true">Panels</button>
+    <span class="icg" id="modeBox" role="group" aria-label="View">
+      <button class="ic" data-mode="sheet" title="Contact sheet  2" aria-label="Contact sheet"><svg viewBox="0 0 16 16"><rect class="af" x="1.5" y="3.5" width="3" height="3"/><rect class="af" x="6.5" y="3.5" width="3" height="3"/><rect class="af" x="11.5" y="3.5" width="3" height="3"/><rect class="af" x="1.5" y="9.5" width="3" height="3"/><rect class="af" x="6.5" y="9.5" width="3" height="3"/><rect class="af" x="11.5" y="9.5" width="3" height="3"/></svg></button>
+      <button class="ic" data-mode="spread" title="Spreads — two at a time  2" aria-label="Spreads"><svg viewBox="0 0 16 16"><rect class="af" x="0.5" y="2.5" width="6" height="11"/><rect class="af" x="9.5" y="2.5" width="6" height="11"/></svg></button>
+    </span>
+    <span class="icg" id="viewBox" role="group" aria-label="Show">
+      <button class="ic" data-v="all" title="All  F" aria-label="All"><svg viewBox="0 0 16 16"><circle class="af" cx="4.5" cy="8" r="2.5"/><circle cx="11.5" cy="8" r="2.5"/></svg></button>
+      <button class="ic" data-v="sel" title="Selected only  F" aria-label="Selected only"><svg viewBox="0 0 16 16"><circle class="f red" cx="8" cy="8" r="3"/></svg></button>
+      <button class="ic" data-v="unsel" title="Unselected only  F" aria-label="Unselected only"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/></svg></button>
+    </span>
+    <span class="icg">
+      <button id="libBtn" class="ic" title="Library  L" aria-label="Library" aria-pressed="false"><svg viewBox="0 0 16 16"><rect class="af" x="1.5" y="4.5" width="10" height="9"/><path d="M4.5 2.5h10v9"/></svg></button>
+      <button id="panelBtn" class="ic" title="Panels  H" aria-label="Panels" aria-expanded="true"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11"/><path d="M5.5 2.5v11M10.5 2.5v11"/></svg></button>
+      <button id="keysBtn" class="ic q" title="Shortcuts  ?" aria-label="Shortcuts">?</button>
+    </span>
   </div>
 </header>
 
@@ -294,32 +345,30 @@
   <section id="libSec" data-tab="library">
     <h2>Library</h2>
     <div class="body">
-      <div class="row"><button id="newBtn" class="btn wide">New</button><button id="saveAsBtn" class="btn wide">Save as…</button></div>
+      <div class="row"><button id="newBtn" class="btn">New</button><button id="saveAsBtn" class="btn">Save as…</button></div>
       <div id="lib"></div>
       <div class="hint" id="libHint"></div>
-      <div class="ghbox">
-        <div class="row"><span class="k">Storage</span><span id="ghState" class="nm"></span><button id="ghOpen" class="btn">Connect GitHub…</button></div>
-        <div id="ghForm" hidden>
-          <div class="fd"><span class="k">Repo</span><input id="ghRepo" type="text" spellcheck="false" autocomplete="off" placeholder="Kang-Minje/milchak-data"></div>
-          <div class="fd"><span class="k">Token</span><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
-          <div class="row"><button id="ghConnect" class="btn pri wide">Connect</button><button id="ghCancel" class="btn">Cancel</button></div>
-          <div class="hint">Needs a private repo and a fine-grained token with Contents read &amp; write on that repo only. The token is stored in this browser only.</div>
-        </div>
+      <div class="row"><span class="k">Storage</span><span id="ghState" class="nm"></span><button id="ghOpen" class="btn">Connect</button></div>
+      <div id="ghForm" hidden>
+        <div class="fd"><span class="k">Repo</span><input id="ghRepo" type="text" spellcheck="false" autocomplete="off" placeholder="Kang-Minje/milchak-data"></div>
+        <div class="fd"><span class="k">Token</span><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+        <div class="row"><button id="ghConnect" class="btn pri">Connect</button><button id="ghCancel" class="btn">Cancel</button></div>
+        <div class="hint">Private repo · token with Contents read &amp; write. Kept in this browser only.</div>
       </div>
+      <div class="row" title="Order, dots, pool and sheet breaks as a .txt — for backups or moving between computers"><span class="k">List</span><button id="listSave" class="btn">Save .txt</button><button id="listLoad" class="btn">Load .txt</button></div>
+      <input id="listFile" type="file" accept=".txt,text/plain" hidden>
     </div>
   </section>
 
   <section id="webSec" data-tab="photos">
-    <h2>From web</h2>
+    <h2>Web</h2>
     <div class="body"><div id="webSrc"></div></div>
   </section>
 
   <section data-tab="photos">
     <h2>Photos</h2>
     <div class="body">
-      <div class="row"><button id="add" class="btn pri wide">Add photos…</button></div>
-      <div class="btns3"><button id="sortName" class="btn">Sort by name</button><button id="selFirst" class="btn">Selected first</button><button id="clear" class="btn">Clear all</button></div>
-      <div class="hint" id="count"></div>
+      <div class="row"><button id="add" class="btn pri">Add…</button><button id="sortName" class="btn">Sort A–Z</button><button id="selFirst" class="btn">Selected first</button><button id="clear" class="btn">Clear</button></div>
       <input id="file" type="file" accept="image/*" multiple hidden>
     </div>
   </section>
@@ -327,18 +376,9 @@
   <section id="poolSec" data-tab="photos">
     <h2>Pool</h2>
     <div class="body">
-            <div class="btns3"><button id="toPool" class="btn" title="Move picked photos to the pool">Picked to pool</button><button id="dotToPool" class="btn" title="Move selected (red-dotted) photos to the pool">Selected to pool</button><button id="poolAll" class="btn" title="Put every pool photo back on the sheet">Restore all</button></div>
+      <div class="row"><span class="k">Move in</span><button id="toPool" class="btn" title="Move picked photos to the pool  Del">Picked</button><button id="dotToPool" class="btn" title="Move red-dotted photos to the pool">Selected</button><button id="poolAll" class="btn" title="Put every pool photo back">Restore all</button></div>
       <div id="pool" aria-label="Photos set aside in the pool"></div>
       <div class="hint" id="poolCount"></div>
-    </div>
-  </section>
-
-  <section data-tab="library">
-    <h2>Text list</h2>
-    <div class="body">
-      <div class="row"><button id="listSave" class="btn wide">Save .txt</button><button id="listLoad" class="btn wide">Load .txt…</button></div>
-      <div class="hint">For moving between computers or backing up. Stores order, dots, pool and sheet breaks only; drop photos with the same file names to fill them back in.</div>
-      <input id="listFile" type="file" accept=".txt,text/plain" hidden>
     </div>
   </section>
 </aside>
@@ -347,84 +387,73 @@
   <canvas id="cv" aria-label="Contact sheet preview"></canvas>
   <div id="empty">
     <b>Drop photos here</b>
-    <span>JPG · PNG · WebP · AVIF</span>
-    <button id="add2" class="btn">Add photos…</button>
+    <button id="add2" class="btn">Add…</button>
     <span class="hint" id="emptyLib"></span>
   </div>
   <div id="veil">Release to add</div>
   <div id="webView" hidden>
     <div class="lvh"><b id="wvTitle"></b><span id="wvInfo"></span></div>
-    <div class="lvh wvbar"><button id="wvAll" class="btn">Select all</button><span id="wvNew"></span><button id="wvSheet" class="btn pri">Add to sheet</button><button id="wvPool" class="btn">Add to pool</button><button id="wvClose" class="btn">Close</button></div>
+    <div class="lvh wvbar"><button id="wvAll" class="btn">Pick all</button><span id="wvNew"></span><button id="wvSheet" class="btn pri">Add to sheet</button><button id="wvPool" class="btn">Add to pool</button><button id="wvClose" class="btn">Close</button></div>
     <div id="wvGrid"></div>
   </div>
   <div id="libView" hidden><div class="lvh"><b>Library</b><span id="lvInfo"></span><button id="lvClose" class="btn">Close</button></div><div id="lvGrid"></div></div>
 </main>
 
 <aside id="right" class="panel" aria-label="Settings">
-  <section data-tab="layout"><h2>Layout</h2><div class="body" id="cBatch"></div></section>
-  <section data-tab="select" class="solo"><h2>Select</h2><div class="body" id="cSel">
-    <div class="btns3" id="selBtns"><button id="selAll" class="btn">Dot all</button><button id="selNone" class="btn">Clear dots</button><button id="selInv" class="btn">Invert</button></div>
+  <section data-tab="layout"><h2>Layout</h2><div class="body"><div class="body0" id="cSheet"></div><div class="body0" id="cSpread"></div><div class="body0" id="cCommon"></div></div></section>
+  <section data-tab="select" class="solo"><h2>Red dot</h2><div class="body" id="cSel">
+    <div class="row" id="selBtns"><span class="k">Dot</span><button id="selAll" class="btn">All</button><button id="selNone" class="btn">None</button><button id="selInv" class="btn">Invert</button></div>
   </div></section>
   <section data-tab="color" class="solo"><h2>Color</h2><div class="body" id="cColor"></div></section>
-  <section data-tab="layout"><h2>Captions</h2><div class="body" id="cLabel"></div></section>
   <section data-tab="export" class="solo"><h2>Export</h2><div class="body" id="cExport">
     <div id="cExportTop"></div>
-    <div class="fd"><span class="k">Sheet width</span><input id="exportW" type="number" min="400" step="100" aria-label="Sheet width in pixels"><span class="u">px</span><button id="wMax" class="btn">Max</button></div>
+    <div class="fd"><span class="k">Width</span><input id="exportW" type="number" min="400" step="100" aria-label="Sheet width in pixels"><span class="u">px</span><button id="wMax" class="btn" title="Largest size without upscaling the originals">Max</button></div>
+    <div class="fd"><span class="k">Singles</span><input id="eachEdge" type="number" min="100" step="100" placeholder="Original" aria-label="Single long edge in pixels"><span class="u">px</span><button id="eachOrig" class="btn">Original</button></div>
+    <div class="fd"><span class="k">Name</span><input id="fname" type="text" maxlength="60" spellcheck="false" aria-label="File name"></div>
+    <div class="row"><span class="k">Export</span><button id="exportOne" class="btn pri">This sheet</button><button id="exportAll" class="btn">All</button><button id="exportEach" class="btn" title="Each photo in the current view on its own, zipped">Singles</button></div>
     <div class="hint" id="wHint"></div>
-    <div class="fd"><span class="k">Single long edge</span><input id="eachEdge" type="number" min="100" step="100" placeholder="Original" aria-label="Single long edge in pixels"><span class="u">px</span><button id="eachOrig" class="btn">Original</button></div>
-    <div class="fd"><span class="k">File name</span><input id="fname" type="text" maxlength="60" spellcheck="false" aria-label="File name"></div>
-    <div class="row"><button id="exportOne" class="btn pri wide">Export this sheet</button></div>
-    <div class="row"><button id="exportAll" class="btn wide">All sheets</button><button id="exportEach" class="btn wide">Singles</button></div>
-    <div class="hint">Never upscales past the originals. Singles exports each photo in the current view (All · Selected · Unselected) on its own, zipped if more than one.</div>
   </div></section>
 </aside>
 
 <footer id="foot">
   <span id="info"></span>
   <span id="status" role="status" aria-live="polite"></span>
-  <span class="r"><span id="footNote">Photos never leave this device</span> · © 2026 Kang Minje</span>
+  <span class="r"></span>
 </footer>
 
-<div id="pickbar" hidden><span id="pbN"></span><button id="pbAll">All</button><button id="pbDot">Dot</button><button id="pbL" aria-label="Rotate left">↺</button><button id="pbR" aria-label="Rotate right">↻</button><button id="pbView">View</button><button id="pbPool">To pool</button><button id="pbDone">Done</button></div>
-<nav id="tabs" aria-label="Tools"><button data-t="library">Library</button><button data-t="photos">Photos</button><button data-t="layout">Layout</button><button data-t="select">Select</button><button data-t="color">Color</button><button data-t="export">Export</button></nav>
+<div id="pickbar" hidden><span id="pbN"></span><button id="pbAll">All</button><button id="pbDot">Dot</button><button id="pbL" aria-label="Rotate left">↺</button><button id="pbR" aria-label="Rotate right">↻</button><button id="pbSolo">Solo</button><button id="pbView">View</button><button id="pbPool">Pool</button><button id="pbDone">Done</button></div>
+<nav id="tabs" aria-label="Tools"><button data-t="library">Library</button><button data-t="photos">Photos</button><button data-t="layout">Layout</button><button data-t="select">Dot</button><button data-t="color">Color</button><button data-t="export">Export</button></nav>
 </div>
 
 <div id="fs" role="dialog" aria-label="Loupe">
-  <div class="top"><span id="fsName"></span><span class="hint" id="fsPos"></span></div>
-  <div class="img"><img id="fsImg" alt=""><span class="dot" id="fsDot"></span></div>
-  <div class="bot"><span class="hint">1 dot · 0 clear · ⌘[ ⌘] rotate · ← → move · Space close</span><button id="fsClose" class="btn">Close</button><div id="fsBar"><button id="fsX">Close</button><button id="fsPrev" aria-label="Previous photo">←</button><button id="fsMark">Dot</button><button id="fsNext" aria-label="Next photo">→</button></div></div>
+  <div class="top"><span id="fsName"></span><span class="r"><span id="fsPos"></span><button id="fsClose" class="btn">Close</button></span></div>
+  <div id="fsBox"><span class="fp"><img alt=""><span class="dot"></span></span><span class="fp"><img alt=""><span class="dot"></span></span></div>
+  <div class="bot"><div id="fsBar"><button id="fsX">Close</button><button id="fsPrev" aria-label="Previous">←</button><button id="fsMark">Dot</button><button id="fsNext" aria-label="Next">→</button></div></div>
 </div>
 
 <div id="keys" role="dialog" aria-label="Shortcuts">
   <div class="box">
     <div class="hd"><b>Shortcuts</b><button id="keysClose" class="btn">Close</button></div>
     <dl>
-      <dt class="grp">Selecting</dt>
-      <dt>Click</dt><dd>Select</dd>
-      <dt>⇧ click · ⇧ arrows</dt><dd>Select a range</dd>
-      <dt>⌘ click</dt><dd>Add to / remove from selection</dd>
-      <dt>⌘A · Esc</dt><dd>Select all · deselect</dd>
-      <dt>1 · 0</dt><dd>Red dot · clear</dd>
-      <dt>F</dt><dd>Cycle view (All · Selected · Unselected)</dd>
-      <dt>Space</dt><dd>Loupe on the hovered photo (← → move, Space/Esc close)</dd>
-      <dt class="grp">Arranging</dt>
-      <dt>Drag</dt><dd>Reorder (selection moves together)</dd>
-      <dt>Drag to pool · Del</dt><dd>Set aside in the pool</dd>
-      <dt>Pool photo</dt><dd>Click to restore, or drag onto the sheet to place it</dd>
-      <dt>⌘[ ⌘]</dt><dd>Rotate 90° left · right</dd>
+      <dt class="grp">View</dt>
+      <dt>2</dt><dd>Contact sheet ⇄ spreads</dd>
+      <dt>Space</dt><dd>Look large — the whole spread in spread view. ← → next, Space close</dd>
+      <dt>F</dt><dd>All · selected · unselected</dd>
       <dt>← →</dt><dd>Previous · next sheet</dd>
-      <dt class="grp">Sliders</dt>
-      <dt>Drag the label</dt><dd>Scrub the value (like Photoshop)</dd>
-      <dt>Double-click label</dt><dd>Reset to default</dd>
-      <dt>↑ ↓ in the value</dt><dd>Step by 1, ⇧ for 10</dd>
-      <dt class="grp">File</dt>
-      <dt>⌘S</dt><dd>Save to library</dd>
-      <dt>L</dt><dd>Library grid</dd>
-      <dt class="grp">From web</dt>
-      <dt>Click · ⇧ click</dt><dd>Pick photos · pick a range</dd>
-      <dt>⌘A · Enter · Esc</dt><dd>Pick all · add to sheet · close</dd>
-      <dt>H</dt><dd>Hide panels</dd>
-      <dt>?</dt><dd>This panel</dd>
+      <dt class="grp">Select</dt>
+      <dt>Click · ⇧ click · ⌘ click</dt><dd>Pick · range · add</dd>
+      <dt>⌘A · Esc</dt><dd>Pick all · none</dd>
+      <dt>1 · 0</dt><dd>Red dot · clear</dd>
+      <dt class="grp">Arrange</dt>
+      <dt>Drag</dt><dd>Reorder — in spread view this changes the pairs</dd>
+      <dt>⌥ ← →</dt><dd>Move picked one step</dd>
+      <dt>X</dt><dd>Swap left and right page</dd>
+      <dt>S</dt><dd>Solo — the photo gets a spread to itself</dd>
+      <dt>⌘[ ⌘]</dt><dd>Rotate</dd>
+      <dt>Del</dt><dd>To pool</dd>
+      <dt class="grp">Other</dt>
+      <dt>⌘S · L · H</dt><dd>Save · library · panels</dd>
+      <dt>Slider label</dt><dd>Drag to scrub, double-click to reset</dd>
     </dl>
   </div>
 </div>
@@ -434,7 +463,8 @@
   var KEY = "contactsheet.settings.v3";
   var $ = function(id){ return document.getElementById(id); };
   var D = { cols:8, rows:3, gap:8, ratio:"fit", balance:true, dot:17, showDots:true,
-            bg:"#ffffff", cell:"#eeeeee", labels:"num", auto:false, exportW:4800, quality:95, fname:"contactsheet", fmt:"jpg", eachEdge:0 };
+            bg:"#ffffff", cell:"#eeeeee", labels:"num", auto:false, exportW:4800, quality:95, fname:"contactsheet", fmt:"jpg", eachEdge:0,
+            mode:"sheet", pageR:"4:5", fit:"page", margin:6, sgap:48, spc:0 };
   var S = {};
   try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e) { S = {}; }
   for (var k in D) if (S[k] === undefined) S[k] = D[k];
@@ -463,6 +493,15 @@
   }
   function ranges(){
     buildView();
+    if (S.mode === "spread") {
+      var out = [], cur = null, cnt = 0, g0;
+      pairUp(0, V.length).forEach(function(x){
+        var a = x.ks[0], b = x.ks[x.ks.length - 1] + 1;
+        if (!cur || cnt >= SG.per || x.g !== g0) { cur = [a, b]; out.push(cur); cnt = 0; g0 = x.g; }
+        cur[1] = b; cnt++;
+      });
+      return out.length ? out : [[0, 0]];
+    }
     var n = V.length, per = S.cols * S.rows;
     var pc = Math.max(1, Math.ceil(n / per));
     var chunk = S.balance && maxGrp() === undefined ? Math.max(1, Math.ceil(n / pc)) : per;
@@ -487,7 +526,7 @@
     if (!list.length) return say("Select photos to rotate.");
     list.forEach(function(it){ it.rot = (rot(it) + d + 360) % 360; });
     if (list.some(function(it){ return pool.indexOf(it) >= 0; })) renderPool();
-    if (fsIt && list.indexOf(fsIt) >= 0) fsShow(fsIt);
+    if (fsIt && list.some(function(x){ return fsList.indexOf(x) >= 0; })) fsLayout();
     render();
   }
 
@@ -612,42 +651,118 @@
       var im = el("img"); im.src = it.url; im.alt = it.name; im.loading = "lazy"; im.draggable = false;
       if (rot(it)) im.style.transform = "rotate(" + rot(it) + "deg)";
       b.appendChild(im); b.appendChild(el("span", null, it.name));
-      b.title = it.name + " — click to restore · drag onto the sheet to place";
+      b.title = it.name;
       b.onclick = function(){ fromPool([it]); say(it.name + " restored"); };
       b.draggable = true;
       b.ondragstart = function(ev){ poolDragIt = it; ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", it.name); };
       b.ondragend = function(){ poolDragIt = null; dropAt = -1; schedule(); };
       box.appendChild(b);
     });
-    $("poolCount").textContent = pool.length ? pool.length + " photos" : TOUCH ? "Empty. Pick photos on the sheet and tap To pool." : "Empty. Drag photos here from the sheet to set them aside.";
+    $("poolCount").textContent = pool.length ? pool.length + " photos · click to restore" : TOUCH ? "Pick photos, then Pool" : "Drag photos here to set them aside";
     $("poolAll").disabled = !pool.length;
+  }
+
+  /* ---------- 스프레드: 두 쪽 펼침. 순서대로 둘씩 짝, Solo는 혼자 한 스프레드, 시트 나눔에선 새로 짝 ---------- */
+  function pageAsp(){ if (S.pageR === "A") return 1 / Math.SQRT2; var q = String(S.pageR).split(":"); return (+q[0] || 4) / (+q[1] || 5); }
+  function pairUp(start, end){
+    var out = [], open = null, g;
+    for (var vk = start; vk < end; vk++) {
+      var it = items[V[vk]]; if (!it || it.blank) continue;
+      if (open && it.grp !== g) open = null;
+      g = it.grp;
+      if (it.solo) { open = null; out.push({ ks:[vk], solo:true, g:it.grp }); continue; }
+      if (open) { open.ks.push(vk); open = null; }
+      else { open = { ks:[vk], solo:false, g:it.grp }; out.push(open); }
+    }
+    return out;
+  }
+  /* 스프레드 격자: 미리보기 캔버스로 한 번 정하고, 내보내기도 같은 격자를 씀 */
+  var SG = { c:1, r:1, per:1 };
+  function spreadBase(W, H){
+    var s = W / 2560;
+    return { s:s, pad:8 * s, G:S.sgap * s, gg:Math.max(1, 2 * s), labH:S.labels === "off" ? 0 : 18 * s, pa:pageAsp() };
+  }
+  function spreadGrid(){
+    var all = pairUp(0, V.length), cnt = {}, n = 1;
+    all.forEach(function(x){ var k = String(x.g); cnt[k] = (cnt[k] || 0) + 1; n = Math.max(n, cnt[k]); });
+    var W = cv.width || 1600, H = cv.height || 900, b = spreadBase(W, H), dpr = window.devicePixelRatio || 1;
+    var Wa = W - 2 * b.pad, Ha = H - 2 * b.pad, MIN = (MQ.matches ? 150 : 250) * dpr;
+    function swOf(c, r){ return Math.min((Wa - (c - 1) * b.G) / c, 2 * b.pa * (Ha - (r - 1) * b.G - r * b.labH) / r + b.gg); }
+    function rowsFit(c){ var ph = ((Wa - (c - 1) * b.G) / c - b.gg) / 2 / b.pa; return Math.max(1, Math.floor((Ha + b.G) / (ph + b.labH + b.G) + 1e-6)); }
+    var c, r;
+    if (S.spc > 0) { c = S.spc; r = Math.min(rowsFit(c), Math.ceil(n / c)); }
+    else {
+      var best = null;
+      for (c = 1; c <= Math.min(n, 12); c++) { r = Math.ceil(n / c); var sw = swOf(c, r); if (!best || sw > best.sw * 1.0001) best = { c:c, r:r, sw:sw }; }
+      c = best.c; r = best.r;
+      if (best.sw < MIN) { c = Math.max(1, Math.floor((Wa + b.G) / (MIN + b.G))); r = Math.min(rowsFit(c), Math.ceil(n / c)); }
+    }
+    SG = { c:c, r:Math.max(1, r), per:c * Math.max(1, r) };
+  }
+
+  /* ---------- 배치: 칸(box) · 사진(img) · 캡션 자리 ---------- */
+  function fitIn(it, b){
+    if (!it.ok) return null;
+    var dm = dims(it), k = Math.min(b.w / dm[0], b.h / dm[1]), w = dm[0] * k, h = dm[1] * k;
+    return { x:b.x + (b.w - w) / 2, y:b.y + (b.h - h) / 2, w:w, h:h };
+  }
+  function inset(b, m){ return { x:b.x + m, y:b.y + m, w:Math.max(1, b.w - 2 * m), h:Math.max(1, b.h - 2 * m) }; }
+  function place(W, H, start, end){
+    var s = W / 2560, P = { s:s, pages:[], list:[], spread:S.mode === "spread" };
+    if (!P.spread) {
+      var pad = 8 * s, gap = S.gap * s, labH = S.labels === "off" ? 0 : 18 * s;
+      var cw = (W - 2 * pad - (S.cols - 1) * gap) / S.cols, ch = (H - 2 * pad - (S.rows - 1) * gap) / S.rows, ih = Math.max(1, ch - labH);
+      P.o = Math.min(4 * s, gap / 2);
+      for (var vk = start; vk < end; vk++) {
+        var i = vk - start, col = i % S.cols, row = Math.floor(i / S.cols);
+        if (row >= S.rows) break;
+        var it = items[V[vk]]; if (it.blank) continue;
+        var box = { x:pad + col * (cw + gap), y:pad + row * (ch + gap), w:cw, h:ih };
+        P.list.push({ it:it, n:V[vk], box:box, img:fitIn(it, box), lab:{ x:box.x, y:box.y + ih + labH * 0.55, w:cw } });
+      }
+      return P;
+    }
+    var b = spreadBase(W, H), Wa = W - 2 * b.pad, Ha = H - 2 * b.pad, c = SG.c, r = SG.r;
+    var sw = Math.max(1, Math.min((Wa - (c - 1) * b.G) / c, 2 * b.pa * (Ha - (r - 1) * b.G - r * b.labH) / r + b.gg));
+    var pw = (sw - b.gg) / 2, ph = pw / b.pa, x0 = b.pad + (Wa - (c * sw + (c - 1) * b.G)) / 2;
+    P.o = 0;
+    pairUp(start, end).forEach(function(x, k){
+      var col = k % c, row = Math.floor(k / c); if (row >= r) return;
+      var X = x0 + col * (sw + b.G), Y = b.pad + row * (ph + b.labH + b.G);
+      var L = { x:X, y:Y, w:pw, h:ph }, R = { x:X + pw + b.gg, y:Y, w:pw, h:ph }, A = { x:X, y:Y, w:sw, h:ph };
+      var ly = Y + ph + b.labH * 0.55, m = pw * S.margin / 100;
+      var its = x.ks.map(function(vk){ return items[V[vk]]; });
+      function add(j, box, img){ P.list.push({ it:its[j], n:V[x.ks[j]], box:box, img:img, lab:{ x:box.x, y:ly, w:box.w } }); }
+      P.pages.push(L, R);
+      if (x.solo) add(0, A, fitIn(its[0], inset(A, m)));
+      else if (S.fit === "pair" && its.length === 2 && its[0].ok && its[1].ok) {
+        var d0 = dims(its[0]), d1 = dims(its[1]), r0 = d0[0] / d0[1], r1 = d1[0] / d1[1], ig = Math.max(2 * m, b.gg);
+        var h = Math.max(1, Math.min(ph - 2 * m, (sw - 2 * m - ig) / (r0 + r1))), tw = h * (r0 + r1) + ig;
+        var ix = X + (sw - tw) / 2, iy = Y + (ph - h) / 2;
+        add(0, L, { x:ix, y:iy, w:h * r0, h:h });
+        add(1, R, { x:ix + h * r0 + ig, y:iy, w:h * r1, h:h });
+      }
+      else its.forEach(function(it, j){ var pg = j ? R : L; add(j, pg, fitIn(it, inset(pg, m))); });
+    });
+    return P;
   }
 
   /* ---------- drawing ---------- */
   function draw(c, W, H, start, end, preview){
-    var s = W / 2560;
-    var pad = 8 * s, gap = S.gap * s, labH = S.labels === "off" ? 0 : 18 * s;
+    var P = place(W, H, start, end), s = P.s;
     c.fillStyle = S.bg; c.fillRect(0, 0, W, H);
-    var cw = (W - 2 * pad - (S.cols - 1) * gap) / S.cols;
-    var ch = (H - 2 * pad - (S.rows - 1) * gap) / S.rows;
-    var ih = Math.max(1, ch - labH);
     var lum = parseInt(S.bg.slice(1, 3), 16) * 0.3 + parseInt(S.bg.slice(3, 5), 16) * 0.59 + parseInt(S.bg.slice(5, 7), 16) * 0.11;
     var txt = lum < 128 ? "#f2f2f2" : "#000000";
     if (preview) hits = [];
-    for (var vk = start; vk < end; vk++) {
-      var n = V[vk], i = vk - start, col = i % S.cols, row = Math.floor(i / S.cols);
-      if (row >= S.rows) break;
-      var it = items[n];
-      if (it.blank) continue;
-      var x = pad + col * (cw + gap), y = pad + row * (ch + gap);
-      c.fillStyle = S.cell; c.fillRect(x, y, cw, ih);
-      var rx = x, ry = y;
-      if (it.ok) {
-        var dm = dims(it), k = Math.min(cw / dm[0], ih / dm[1]);
-        var rw = dm[0] * k, rh = dm[1] * k;
-        rx = x + (cw - rw) / 2; ry = y + (ih - rh) / 2;
+    c.fillStyle = S.cell;
+    P.pages.forEach(function(p){ c.fillRect(p.x, p.y, p.w, p.h); });
+    P.list.forEach(function(p){
+      var it = p.it, n = p.n, x = p.box.x, y = p.box.y, cw = p.box.w, ih = p.box.h;
+      if (!P.spread) { c.fillStyle = S.cell; c.fillRect(x, y, cw, ih); }
+      var g = p.img || p.box;
+      if (p.img) {
         if (preview && drag && drag.active && drag.group.indexOf(it) >= 0) c.globalAlpha = .35;
-        drawImg(c, it, rx, ry, rw, rh);
+        drawImg(c, it, g.x, g.y, g.w, g.h);
         c.globalAlpha = 1;
       } else {
         c.fillStyle = "#8a8a8a"; c.font = (11 * s) + "px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
@@ -655,31 +770,32 @@
       }
       if (S.showDots && it.sel) {
         var r = S.dot * s / 2, m = 7 * s;
-        c.fillStyle = "#e1251b"; c.beginPath(); c.arc(rx + m + r, ry + m + r, r, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#e1251b"; c.beginPath(); c.arc(g.x + m + r, g.y + m + r, r, 0, Math.PI * 2); c.fill();
       }
       if (S.labels !== "off") {
         c.fillStyle = txt; c.font = (11 * s) + "px 'Apple SD Gothic Neo','Noto Sans KR',-apple-system,Helvetica,Arial,sans-serif";
         c.textAlign = "left"; c.textBaseline = "middle";
-        var label = S.labels === "num" ? String(n + 1) : (n + 1) + "  " + it.name;
-        var t = label;
-        while (t.length > 3 && c.measureText(t).width > cw) t = t.slice(0, -2);
+        var label = S.labels === "num" ? String(n + 1) : (n + 1) + "  " + it.name, t = label;
+        while (t.length > 3 && c.measureText(t).width > p.lab.w) t = t.slice(0, -2);
         if (t !== label) t += "…";
-        c.fillText(t, x, y + ih + labH * 0.55);
+        c.fillText(t, p.lab.x, p.lab.y);
       }
       if (preview) {
         hits.push({ x:x, y:y, w:cw, h:ih, n:n });
+        /* 스프레드: 테두리는 쪽이 아니라 사진에 붙여서 (짝이 걸쳐도 헷갈리지 않게) */
+        var q = P.spread && p.img ? { x:g.x - 4 * s, y:g.y - 4 * s, w:g.w + 8 * s, h:g.h + 8 * s } : p.box;
         if (it.pick) {
-          var o = Math.min(4 * s, gap / 2), lw = 2 * s;
+          var o = P.spread ? 0 : P.o, lw = 2 * s;
           c.strokeStyle = txt; c.lineWidth = lw;
-          c.strokeRect(x - o + lw / 2, y - o + lw / 2, cw + 2 * o - lw, ih + 2 * o - lw);
+          c.strokeRect(q.x - o + lw / 2, q.y - o + lw / 2, q.w + 2 * o - lw, q.h + 2 * o - lw);
         }
         if ((drag && drag.active && !drag.overPool && drag.to === n && drag.group.indexOf(it) < 0) || dropAt === n) {
-          c.strokeStyle = "#e1251b"; c.lineWidth = 3 * s; c.strokeRect(x + 1.5 * s, y + 1.5 * s, cw - 3 * s, ih - 3 * s);
+          c.strokeStyle = "#e1251b"; c.lineWidth = 3 * s; c.strokeRect(q.x + 1.5 * s, q.y + 1.5 * s, q.w - 3 * s, q.h - 3 * s);
         } else if (hover === n && !(drag && drag.active) && !it.pick) {
-          c.strokeStyle = "rgba(225,37,27,.75)"; c.lineWidth = 2 * s; c.strokeRect(x + s, y + s, cw - 2 * s, ih - 2 * s);
+          c.strokeStyle = "rgba(225,37,27,.75)"; c.lineWidth = 2 * s; c.strokeRect(q.x + s, q.y + s, q.w - 2 * s, q.h - 2 * s);
         }
       }
-    }
+    });
   }
 
   function layout(){
@@ -734,8 +850,11 @@
     return true;
   }
   function render(){
-    if (S.auto) autoGrid();
+    var sp = S.mode === "spread";
+    document.body.classList.toggle("spread", sp);
+    if (S.auto && !sp) autoGrid();
     normalize();
+    if (sp) { buildView(); spreadGrid(); }
     var r = ranges();
     page = clamp(page, 0, r.length - 1);
     var has = items.length > 0, shown = V.length;
@@ -748,14 +867,14 @@
     $("prev").disabled = page <= 0; $("next").disabled = page >= r.length - 1;
     var real = items.filter(function(i){ return !i.blank; }).length;
     var pk = picked().length;
-    $("info").textContent = has ? (vf === "all" ? real + " photos" : "Showing " + shown + " / " + real) + (pk ? " · " + pk + " picked" : "") + " · " + sel + " selected · " + r.length + (r.length > 1 ? " sheets" : " sheet") + (pool.length ? " · pool " + pool.length : "") : "";
-    $("count").textContent = has ? real + " photos · " + sel + " selected" + (pk ? " · " + pk + " picked" : "") : "No photos yet.";
+    var nsp = sp ? pairUp(0, V.length).length : 0;
+    $("info").textContent = has ? (vf === "all" ? real : shown + " / " + real) + " photos" + (sp ? " · " + nsp + (nsp === 1 ? " spread" : " spreads") : "") + " · " + sel + " selected" + (pk ? " · " + pk + " picked" : "") + (pool.length ? " · pool " + pool.length : "") : "";
     ["clear", "sortName", "selAll", "selNone", "selInv", "exportOne", "exportAll", "exportEach"].forEach(function(id){ $(id).disabled = !has; });
     $("selFirst").disabled = !has || !sel;
     $("toPool").disabled = !pk;
     $("dotToPool").disabled = !sel;
     updPick();
-    if (has) { var mw = sheetMaxW(page); $("wHint").textContent = "Max for this sheet " + mw + "px" + ((S.exportW | 0) > mw ? " · will export at " + mw + "px" : ""); }
+    if (has) { var mw = sheetMaxW(page); $("wHint").textContent = "Max " + mw + "px" + ((S.exportW | 0) > mw ? " — exports at " + mw : ""); }
     else $("wHint").textContent = "";
     setStatus();
   }
@@ -877,15 +996,11 @@
 
   function sheetMaxW(p){
     var r = ranges(); if (!r[p]) return 12000;
-    var W = 1000, s = W / 2560, H = W / aspect;
-    var pad = 8 * s, gap = S.gap * s, labH = S.labels === "off" ? 0 : 18 * s;
-    var cw = (W - 2 * pad - (S.cols - 1) * gap) / S.cols, ih = (H - 2 * pad - (S.rows - 1) * gap) / S.rows - labH;
-    var kmax = 0;
-    for (var vk = r[p][0]; vk < r[p][1]; vk++) {
-      var it = items[V[vk]];
-      if (!it || it.blank || !it.ok) continue;
-      var dm = dims(it); kmax = Math.max(kmax, Math.min(cw / dm[0], ih / dm[1]));
-    }
+    var W = 1000, kmax = 0;
+    place(W, W / aspect, r[p][0], r[p][1]).list.forEach(function(q){
+      if (!q.img || !q.it.ok) return;
+      kmax = Math.max(kmax, q.img.w / dims(q.it)[0]);
+    });
     var max = kmax ? Math.floor(W / kmax) : 12000;
     return clamp(max, 400, Math.floor(Math.min(16000, 16000 * aspect)));
   }
@@ -1041,28 +1156,30 @@
   function hex2(n){ return ("0" + n.toString(16)).slice(-2); }
   function toneOf(c){ var r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16); return Math.round((r * .3 + g * .59 + b * .11) / 255 * 100); }
   function tone(box, o){
-    var row = el("div", "sl"), top = el("div", "sl-top"), k = el("span", "sl-k", o.label), vw = el("span");
+    var lab = function(){ return typeof o.label === "function" ? o.label() : o.label; };
+    var row = el("div", "sl"), top = el("div", "sl-top"), k = el("span", "sl-k", lab()), vw = el("span");
     var v = el("input", "sl-v"), r = el("input", "gray");
-    v.type = "text"; v.inputMode = "numeric"; v.setAttribute("aria-label", o.label + " tone");
-    r.type = "range"; r.min = 0; r.max = 100; r.step = 1; r.tabIndex = -1; r.setAttribute("aria-label", o.label + " tone");
+    v.type = "text"; v.inputMode = "numeric"; v.setAttribute("aria-label", "Tone");
+    r.type = "range"; r.min = 0; r.max = 100; r.step = 1; r.tabIndex = -1; r.setAttribute("aria-label", "Tone");
     vw.appendChild(v); vw.appendChild(el("span", "sl-u", "%"));
     top.appendChild(k); top.appendChild(vw); row.appendChild(top); row.appendChild(r);
     var sw = el("div", "sw");
     var bs = o.colors.map(function(c){
-      var b = el("button", null, o.names[o.colors.indexOf(c)]); b.title = c;
+      var b = el("button", "chip"); b.title = o.names[o.colors.indexOf(c)]; b.setAttribute("aria-label", b.title); b.style.background = c;
       b.onclick = function(){ S[o.key] = c; sync(); }; sw.appendChild(b); return b;
     });
-    var inp = el("input"); inp.type = "color"; inp.title = "Pick a color"; inp.setAttribute("aria-label", o.label + " color");
+    var inp = el("input"); inp.type = "color"; inp.title = "Pick a color"; inp.setAttribute("aria-label", "Color");
     inp.oninput = function(){ S[o.key] = inp.value; upd(); persist(); render(); };
     inp.onchange = function(){ sync(); };
-    var cb = el("button", null, "Custom…"); cb.onclick = function(){ inp.click(); };
+    var cb = el("button", "chip cu"); cb.title = "Custom color"; cb.setAttribute("aria-label", "Custom color"); cb.onclick = function(){ inp.click(); };
     sw.appendChild(cb); sw.appendChild(inp); row.appendChild(sw); box.appendChild(row);
     function setT(t){ t = clamp(Math.round(t), 0, 100); var g = hex2(Math.round(t / 100 * 255)); S[o.key] = "#" + g + g + g; upd(); persist(); render(); }
     function upd(){
       var c = S[o.key].toLowerCase(), t = toneOf(c);
       r.value = t; r.style.setProperty("--p", t + "%");
       if (document.activeElement !== v) v.value = t;
-      inp.value = c; cb.style.fontWeight = o.colors.indexOf(c) < 0 ? "700" : "";
+      inp.value = c; k.textContent = lab();
+      var cus = o.colors.indexOf(c) < 0; cb.setAttribute("aria-pressed", String(cus)); cb.style.background = cus ? c : ""; cb.classList.toggle("on", cus);
       bs.forEach(function(b, i){ b.setAttribute("aria-pressed", String(o.colors[i] === c)); });
     }
     r.oninput = function(){ setT(+r.value); };
@@ -1088,39 +1205,65 @@
     vf = v; page = 0; sync();
     if (v !== "all") say(V.length ? (v === "sel" ? "Selected only" : "Unselected only") + " · " + V.length : "No matching photos.");
   }
+  /* 시트 ⇄ 스프레드: 보던 사진이 있는 쪽으로 */
+  function setMode(m){
+    if (S.mode === m) return;
+    var keep = curIt && items.indexOf(curIt) >= 0 ? curIt : null;
+    if (!keep) { var r = ranges()[page]; if (r) for (var q = r[0]; q < r[1] && !keep; q++) if (items[V[q]] && !items[V[q]].blank) keep = items[V[q]]; }
+    S.mode = m; page = 0; sync();
+    if (keep) { showItem(keep); render(); }
+  }
 
-  /* 오른쪽 패널 */
+  /* 오른쪽 패널: Layout은 보기(시트/스프레드)에 맞는 것만 */
   (function build(){
-    var B = $("cBatch");
-    seg(B, "Preset", [["auto","Auto"],["8x3","8×3"],["7x4","7×4"],["6x4","6×4"],["5x4","5×4"],["4x3","4×3"],["7x7","7×7"]],
+    var B = $("cSheet");
+    seg(B, "Grid", [["auto","Auto"],["8x3","8×3"],["7x4","7×4"],["6x4","6×4"],["5x4","5×4"],["4x3","4×3"],["7x7","7×7"]],
       function(){ return S.auto ? "auto" : S.cols + "x" + S.rows; },
       function(v){ if (v === "auto") { S.auto = true; changed(true); return; } var p = v.split("x"); S.auto = false; S.cols = +p[0]; S.rows = +p[1]; changed(true); });
     slider(B, { key:"cols", label:"Columns", min:1, max:20, def:8, relayout:true, px:10, manual:true });
     slider(B, { key:"rows", label:"Rows", min:1, max:20, def:3, relayout:true, px:10, manual:true });
     slider(B, { key:"gap", label:"Gap", min:0, max:40, def:8, px:4 });
-    seg(B, "Ratio", [["fit","Fit"],["16:9","16:9"],["3:2","3:2"],["4:3","4:3"],["1.4142","A land."],["0.7071","A port."]],
-      function(){ return S.ratio; }, function(v){ S.ratio = v; changed(); });
     seg(B, "Even split", [[true,"On"],[false,"Off"]], function(){ return S.balance; }, function(v){ S.balance = v; changed(true); }, true);
 
+    var P = $("cSpread");
+    seg(P, "Per row", [[0,"Auto"],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6"]], function(){ return S.spc; }, function(v){ S.spc = v; changed(true); }, true);
+    seg(P, "Page", [["4:5","4:5"],["3:4","3:4"],["2:3","2:3"],["A","A4"],["1:1","1:1"]], function(){ return S.pageR; }, function(v){ S.pageR = v; changed(true); }, true);
+    var fw = seg(P, "Fit", [["page","Each page"],["pair","Same height"]], function(){ return S.fit; }, function(v){ S.fit = v; changed(); }, true);
+    fw.title = "Same height: both photos share one height, like the website";
+    slider(P, { key:"margin", label:"Margin", min:0, max:25, def:6, px:6, unit:"%" });
+    slider(P, { key:"sgap", label:"Spacing", min:8, max:160, def:48, px:2, relayout:true });
+
+    var Cm = $("cCommon");
+    seg(Cm, "Canvas", [["fit","Fit"],["16:9","16:9"],["3:2","3:2"],["4:3","4:3"],["1.4142","A4 ↔"],["0.7071","A4 ↕"]],
+      function(){ return S.ratio; }, function(v){ S.ratio = v; changed(); }, true);
+    seg(Cm, "Captions", [["off","None"],["num","No."],["name","Name"]], function(){ return S.labels; }, function(v){ S.labels = v; changed(); }, true);
+
+    UPD.push(function(){ var sp = S.mode === "spread"; $("cSheet").hidden = sp; $("cSpread").hidden = !sp; });
+
     var Sl = $("cSel"), btns = $("selBtns");
-    var w1 = seg(Sl, "Red dot", [[true,"Show"],[false,"Hide"]], function(){ return S.showDots; }, function(v){ S.showDots = v; changed(); }, true);
+    var w1 = seg(Sl, "Show", [[true,"On"],[false,"Off"]], function(){ return S.showDots; }, function(v){ S.showDots = v; changed(); }, true);
     Sl.insertBefore(w1, btns);
-    var tmp = el("div"); slider(tmp, { key:"dot", label:"Dot size", min:6, max:80, def:17, px:3 });
+    var tmp = el("div"); slider(tmp, { key:"dot", label:"Size", min:6, max:80, def:17, px:3 });
     Sl.insertBefore(tmp.firstChild, btns);
 
     var C = $("cColor");
     tone(C, { key:"bg", label:"Background", def:"#ffffff", colors:["#ffffff", "#f1f1f1", "#cfcfcf", "#1a1a1a", "#000000"], names:["White", "Paper", "Grey", "Dark", "Black"] });
-    tone(C, { key:"cell", label:"Cell", def:"#eeeeee", colors:["#eeeeee", "#ffffff", "#c8c8c8", "#2a2a2a", "#000000"], names:["Light", "White", "Grey", "Dark", "Black"] });
-
-    seg($("cLabel"), null, [["off","None"],["num","Number"],["name","File name"]], function(){ return S.labels; }, function(v){ S.labels = v; changed(); });
+    tone(C, { key:"cell", label:function(){ return S.mode === "spread" ? "Page" : "Cell"; }, def:"#eeeeee", colors:["#eeeeee", "#ffffff", "#c8c8c8", "#2a2a2a", "#000000"], names:["Light", "White", "Grey", "Dark", "Black"] });
 
     var E = $("cExportTop");
     seg(E, "Format", [["jpg","JPG"],["png","PNG"],["avif","AVIF"]], function(){ return S.fmt; }, function(v){ S.fmt = v; changed(); }, true);
-    var q = el("div"); q.style.marginTop = "10px"; E.appendChild(q);
+    var q = el("div"); q.style.marginTop = "8px"; E.appendChild(q);
     slider(q, { key:"quality", label:"Quality", min:40, max:100, def:95, px:3, when:function(){ return S.fmt !== "png"; } });
-
-    seg($("viewBox"), null, [["all","All"],["sel","Selected"],["unsel","Unselected"]], function(){ return vf; }, setView);
   })();
+
+  /* 위 아이콘: 보기(시트/스프레드) · 걸러 보기 */
+  function iconSeg(box, attr, get, pick){
+    var bs = Array.prototype.slice.call(box.querySelectorAll("[" + attr + "]"));
+    bs.forEach(function(b){ b.onclick = function(){ pick(b.getAttribute(attr)); }; });
+    UPD.push(function(){ bs.forEach(function(b){ b.setAttribute("aria-pressed", String(get() === b.getAttribute(attr))); }); });
+  }
+  iconSeg($("modeBox"), "data-mode", function(){ return S.mode; }, function(m){ setMode(m); });
+  iconSeg($("viewBox"), "data-v", function(){ return vf; }, setView);
 
   function sync(){
     $("exportW").value = S.exportW; $("eachEdge").value = S.eachEdge > 0 ? S.eachEdge : ""; $("fname").value = S.fname;
@@ -1163,17 +1306,12 @@
   /* 패널 접기 (이 브라우저에 기억) */
   var FOLD_KEY = "contactsheet.fold.v3", fold = {};
   try { fold = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch(e) {}
-  var FOLD_DEFAULT = { "Text list":1 };
+  var FOLD_DEFAULT = {};
   Array.prototype.forEach.call(document.querySelectorAll(".panel section > h2"), function(h){
     var title = h.textContent.trim(), sec = h.parentNode;
     var b = el("button"), tri = el("span", "tri");
-    b.appendChild(document.createTextNode(title)); b.appendChild(tri);
+    b.appendChild(el("span", "t", title)); b.appendChild(tri);
     h.textContent = ""; h.appendChild(b);
-    if (title === "Library") {
-      tri.textContent = "Grid"; b.title = "Open the library grid (L)";
-      b.onclick = function(){ libView($("libView").hidden); };
-      return;
-    }
     function set(closed){ sec.classList.toggle("closed", closed); tri.textContent = closed ? "+" : "−"; b.setAttribute("aria-expanded", String(!closed)); }
     set(fold[title] !== undefined ? !!fold[title] : !!FOLD_DEFAULT[title]);
     b.onclick = function(){ var c = !sec.classList.contains("closed"); set(c); fold[title] = c ? 1 : 0; try { localStorage.setItem(FOLD_KEY, JSON.stringify(fold)); } catch(e) {} };
@@ -1203,6 +1341,7 @@
     var p = picked(); $("pickbar").hidden = !p.length; if (!p.length) return;
     $("pbN").textContent = p.length + " picked";
     $("pbDot").textContent = p.every(function(i){ return i.sel; }) ? "Undot" : "Dot";
+    $("pbSolo").textContent = p.every(function(i){ return i.solo; }) ? "Pair" : "Solo";
   }
   $("pbAll").onclick = function(){ var all = viewList(); setPicks(all); anchorIt = all[0] || null; curIt = all[all.length - 1] || null; basePick = []; render(); };
   $("pbDot").onclick = function(){ var p = picked(), on = !p.every(function(i){ return i.sel; }); p.forEach(function(i){ i.sel = on; }); render(); };
@@ -1210,6 +1349,7 @@
   $("pbR").onclick = function(){ rotate(picked(), 90); };
   $("pbView").onclick = function(){ var it = curIt && curIt.pick ? curIt : picked()[0]; if (it) fsShow(it); };
   $("pbPool").onclick = function(){ toPool(picked()); };
+  $("pbSolo").onclick = function(){ soloToggle(picked()); };
   $("pbDone").onclick = function(){ clearPicks(); render(); };
   function placeStatus(){
     var s = $("status");
@@ -1219,40 +1359,75 @@
   placeStatus();
   if (MQ.addEventListener) MQ.addEventListener("change", placeStatus); else if (MQ.addListener) MQ.addListener(placeStatus);
   if (TOUCH) { $("empty").querySelector("b").textContent = "No photos yet"; $("add2").classList.add("pri"); }
+  $("emptyLib").onclick = function(){ libView(true); };
+  $("emptyLib").style.cursor = "pointer";
 
-  /* ---------- 크게 보기 ---------- */
-  var fsIt = null;
+  /* ---------- 크게 보기: 한 장 / 스프레드 두 장을 같은 높이로 ---------- */
+  var fsIt = null, fsList = [], fsHov = -1;
   function target(){
     if (items[hover] && !items[hover].blank) return items[hover];
     return curIt && items.indexOf(curIt) >= 0 ? curIt : null;
   }
-  function fsShow(it){
-    fsIt = it; $("fs").classList.add("on");
-    var n = items.indexOf(it), vr = V.filter(function(i){ return !items[i].blank; }), k = vr.indexOf(n);
-    $("fsImg").src = it.url || ""; $("fsName").textContent = (n + 1) + "  " + it.name;
-    $("fsPos").textContent = (k + 1) + " / " + vr.length;
-    $("fs").classList.toggle("sel", !!it.sel); $("fsMark").textContent = it.sel ? "Undot" : "Dot";
-    var img = $("fsImg"), box = img.parentNode, r = rot(it);
-    img.style.transform = r ? "rotate(" + r + "deg)" : "";
-    if (r % 180) { img.style.maxWidth = box.clientHeight + "px"; img.style.maxHeight = Math.max(0, box.clientWidth - 32) + "px"; }
-    else img.style.maxWidth = img.style.maxHeight = "";
-    function place(){
-      var d = $("fsDot"), ir = img.getBoundingClientRect(), br = box.getBoundingClientRect();
-      d.style.left = (ir.left - br.left + 12) + "px"; d.style.top = (ir.top - br.top + 12) + "px";
-    }
-    img.onload = place; if (img.complete) place();
+  function spreadAt(it){
+    var k = V.indexOf(items.indexOf(it)), sp = pairUp(0, V.length);
+    for (var i = 0; i < sp.length; i++) if (sp[i].ks.indexOf(k) >= 0) return { i:i, n:sp.length, list:sp[i].ks.map(function(q){ return items[V[q]]; }) };
+    return null;
   }
-  function fsClose(){ $("fs").classList.remove("on"); if (fsIt) { curIt = fsIt; showItem(fsIt); } fsIt = null; render(); }
+  function fsShow(it){
+    fsIt = it; fsHov = -1; $("fs").classList.add("on");
+    var sp = S.mode === "spread" ? spreadAt(it) : null;
+    fsList = sp ? sp.list : [it];
+    var nm = $("fsName"); nm.textContent = "";
+    fsList.forEach(function(x){ var sp1 = el("span", null, (items.indexOf(x) + 1) + "\u2002" + x.name); sp1.style.marginRight = "28px"; nm.appendChild(sp1); });
+    if (sp) $("fsPos").textContent = (sp.i + 1) + " / " + sp.n;
+    else { var vr = V.filter(function(i){ return !items[i].blank; }); $("fsPos").textContent = (vr.indexOf(items.indexOf(it)) + 1) + " / " + vr.length; }
+    var fps = $("fsBox").children;
+    for (var j = 0; j < fps.length; j++) {
+      var f = fps[j], x = fsList[j]; f.hidden = !x; f.classList.remove("ho");
+      if (x) { var im = f.firstElementChild; if (im.getAttribute("src") !== (x.url || "")) im.src = x.url || ""; im.onload = fsLayout; }
+    }
+    fsDots(); fsLayout();
+  }
+  function fsLayout(){
+    if (!fsIt) return;
+    var box = $("fsBox"), cs = getComputedStyle(box), fps = box.children;
+    var W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 0;
+    var rs = fsList.map(function(x){ if (!x.ok) return 0.8; var d = dims(x); return d[0] / d[1]; });
+    var h = Math.max(1, Math.min(H, (W - gap * (rs.length - 1)) / rs.reduce(function(a, b){ return a + b; }, 0)));
+    fsList.forEach(function(x, j){
+      var f = fps[j], w = h * rs[j], im = f.firstElementChild, r = rot(x);
+      f.style.width = Math.floor(w) + "px"; f.style.height = Math.floor(h) + "px";
+      im.style.width = Math.floor(r % 180 ? h : w) + "px"; im.style.height = Math.floor(r % 180 ? w : h) + "px";
+      im.style.transform = "translate(-50%,-50%)" + (r ? " rotate(" + r + "deg)" : "");
+    });
+  }
+  function fsDots(){
+    var fps = $("fsBox").children;
+    fsList.forEach(function(x, j){ fps[j].classList.toggle("sel", !!x.sel); });
+    $("fsMark").textContent = fsList.length && fsList.every(function(x){ return x.sel; }) ? "Undot" : "Dot";
+  }
+  function fsTargets(){ return fsHov >= 0 && fsList[fsHov] ? [fsList[fsHov]] : fsList; }
+  Array.prototype.forEach.call($("fsBox").children, function(f, j){
+    f.addEventListener("mouseenter", function(){ if (fsList.length > 1) { fsHov = j; f.classList.add("ho"); } });
+    f.addEventListener("mouseleave", function(){ fsHov = -1; f.classList.remove("ho"); });
+  });
+  function fsClose(){ $("fs").classList.remove("on"); if (fsIt) { curIt = fsIt; showItem(fsIt); } fsIt = null; fsList = []; render(); }
   function fsStep(d){
+    if (S.mode === "spread") {
+      var sp = spreadAt(fsIt), all = pairUp(0, V.length);
+      if (!sp || !all[sp.i + d]) return;
+      fsShow(items[V[all[sp.i + d].ks[0]]]); return;
+    }
     var k = V.indexOf(items.indexOf(fsIt)), v = V.filter(function(i){ return !items[i].blank; });
     var at = v.indexOf(V[k]) + d; if (at < 0 || at >= v.length) return;
     fsShow(items[v[at]]);
   }
-  function mark(it, on){ if (!it) return; it.sel = on; if (fsIt === it) { $("fs").classList.toggle("sel", on); $("fsMark").textContent = on ? "Undot" : "Dot"; } render(); }
+  function mark(list, on){ list.forEach(function(it){ it.sel = on; }); if (fsIt) fsDots(); render(); }
   $("fsX").onclick = fsClose;
   $("fsPrev").onclick = function(){ fsStep(-1); };
   $("fsNext").onclick = function(){ fsStep(1); };
-  $("fsMark").onclick = function(){ if (fsIt) mark(fsIt, !fsIt.sel); };
+  $("fsMark").onclick = function(){ mark(fsList, !fsList.every(function(x){ return x.sel; })); };
   /* 크게 보기: 좌우로 밀어 넘기기, 아래로 내려 닫기 */
   var sw0 = null;
   $("fs").addEventListener("touchstart", function(e){ sw0 = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive:true });
@@ -1263,7 +1438,7 @@
     else if (dy > 90 && dy > Math.abs(dx) * 1.5) fsClose();
   });
   $("fsClose").onclick = fsClose;
-  $("fs").addEventListener("click", function(ev){ if (ev.target === $("fs") || ev.target.className === "img") fsClose(); });
+  $("fs").addEventListener("click", function(ev){ if (ev.target === $("fs") || ev.target === $("fsBox")) fsClose(); });
 
   function keys(on){ $("keys").classList.toggle("on", on); }
   $("keysBtn").onclick = function(){ keys(true); };
@@ -1284,23 +1459,27 @@
       return;
     }
     var rotL = cmd && (ev.code === "BracketLeft" || ev.key === "["), rotR = cmd && (ev.code === "BracketRight" || ev.key === "]");
-    if (rotL || rotR) { ev.preventDefault(); rotate(fsIt ? [fsIt] : targets(), rotL ? -90 : 90); return; }
+    if (rotL || rotR) { ev.preventDefault(); rotate(fsIt ? fsTargets() : targets(), rotL ? -90 : 90); return; }
     if (fsIt) {
       if (cmd || ev.altKey) return;
       if (ev.key === " " || ev.key === "Escape") { ev.preventDefault(); fsClose(); }
       else if (ev.key === "ArrowLeft") fsStep(-1);
       else if (ev.key === "ArrowRight") fsStep(1);
-      else if (ev.key === "1") mark(fsIt, true);
-      else if (ev.key === "0") mark(fsIt, false);
+      else if (ev.key === "1") mark(fsTargets(), true);
+      else if (ev.key === "0") mark(fsTargets(), false);
+      else if (ev.key === "x" || ev.key === "X") { swapPair(fsIt); fsShow(fsIt); }
+      else if (ev.key === "s" || ev.key === "S") { soloToggle(fsTargets()); fsShow(fsIt); }
       return;
     }
     if (cmd && (ev.code === "KeyA" || ev.key === "a" || ev.key === "A")) {
       ev.preventDefault(); var all = viewList(); setPicks(all); anchorIt = all[0] || null; curIt = all[all.length - 1] || null; basePick = []; render(); return;
     }
+    if (ev.altKey && !cmd && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) { ev.preventDefault(); nudge(targets(), ev.key === "ArrowLeft" ? -1 : 1); return; }
     if (cmd || ev.altKey) return;
     if (ev.shiftKey && /^Arrow/.test(ev.key)) {
       ev.preventDefault();
-      stepPick(ev.key === "ArrowLeft" ? -1 : ev.key === "ArrowRight" ? 1 : ev.key === "ArrowUp" ? -S.cols : S.cols);
+      var rowN = S.mode === "spread" ? 2 * SG.c : S.cols;
+      stepPick(ev.key === "ArrowLeft" ? -1 : ev.key === "ArrowRight" ? 1 : ev.key === "ArrowUp" ? -rowN : rowN);
       return;
     }
     if (!$("libView").hidden && ev.key === "Escape") { libView(false); return; }
@@ -1318,7 +1497,39 @@
     else if (ev.key === "h" || ev.key === "H") togglePanels();
     else if (ev.key === "f" || ev.key === "F") setView(vf === "all" ? "sel" : vf === "sel" ? "unsel" : "all");
     else if (ev.key === "Delete" || ev.key === "Backspace") { var dl = targets(); if (dl.length) { ev.preventDefault(); toPool(dl); } }
+    else if (ev.key === "2") setMode(S.mode === "spread" ? "sheet" : "spread");
+    else if (ev.key === "s" || ev.key === "S") soloToggle(targets());
+    else if (ev.key === "x" || ev.key === "X") { var xt = target(); if (xt) swapPair(xt); }
   });
+
+  /* ---------- 짝 다루기 ---------- */
+  function soloToggle(list){
+    if (!list.length) return say("Click a photo first.");
+    var on = !list.every(function(x){ return x.solo; });
+    list.forEach(function(x){ x.solo = on; });
+    render(); say((on ? "Solo" : "Paired") + (S.mode === "spread" ? "" : " — shows in spread view"));
+  }
+  function swapPair(it){
+    if (S.mode !== "spread") return say("Swap works in spread view (2).");
+    var sp = spreadAt(it); if (!sp || sp.list.length < 2) return;
+    var a = items.indexOf(sp.list[0]), b = items.indexOf(sp.list[1]);
+    items[a] = sp.list[1]; items[b] = sp.list[0];
+    render();
+  }
+  /* 고른 사진을 한 칸 앞/뒤로 (보이는 순서 기준). 시트 경계에선 옆 시트로 넘어감 */
+  function nudge(list, d){
+    if (!list.length) return say("Click a photo first.");
+    buildView();
+    var vis = viewList(), idx = list.map(function(x){ return vis.indexOf(x); }).filter(function(k){ return k >= 0; }).sort(function(a, b){ return a - b; });
+    if (!idx.length) return;
+    var nb = vis[d < 0 ? idx[0] - 1 : idx[idx.length - 1] + 1]; if (!nb) return;
+    var grp = list.map(function(x){ return x; });
+    if (nb.grp !== grp[0].grp) { grp.forEach(function(x){ x.grp = nb.grp; }); render(); return; }
+    var at = items.indexOf(nb); items.splice(at, 1);
+    var ref = d < 0 ? grp[grp.length - 1] : grp[0], k = items.indexOf(ref);
+    items.splice(d < 0 ? k + 1 : k, 0, nb);
+    curIt = grp[0]; showItem(grp[0]); render();
+  }
 
   /* ---------- drop files ---------- */
   var depth = 0;
@@ -1343,7 +1554,7 @@
   });
 
   var rz;
-  function relayout(){ clearTimeout(rz); rz = setTimeout(function(){ layout(); render(); }, 50); }
+  function relayout(){ clearTimeout(rz); rz = setTimeout(function(){ layout(); render(); fsLayout(); }, 50); }
   window.addEventListener("resize", relayout);
   if (window.ResizeObserver) new ResizeObserver(relayout).observe($("stage"));
 
@@ -1376,9 +1587,9 @@
   /* ---------- 목록 (.txt) ---------- */
   function listText(){
     var L = ["# contact sheet list · " + new Date().toISOString().slice(0, 10) + (setName ? " · set=" + setName : "")];
-    ["cols", "rows", "labels"].forEach(function(k){ L.push("#" + k + " " + S[k]); });
+    ["cols", "rows", "labels", "mode"].forEach(function(k){ L.push("#" + k + " " + S[k]); });
     var g = null;
-    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) ? "\t" + rot(i) : ""); }
+    function line(i){ return (i.sel ? "●" : "○") + "\t" + i.name + "\t" + (i.src || "") + (rot(i) || i.solo ? "\t" + rot(i) : "") + (i.solo ? "\tsolo" : ""); }
     items.forEach(function(i){
       if (i.blank) return;
       if (i.grp !== undefined && i.grp !== g) { g = i.grp; L.push("", "#sheet " + (groupTitles[g] || String(g + 1))); }
@@ -1403,6 +1614,7 @@
       if (!ln) return;
       var m = /^#(cols|rows)\s+(\d+)/.exec(ln); if (m) { S[m[1]] = clamp(+m[2], 1, 20); return; }
       m = /^#labels\s+(off|num|name)/.exec(ln); if (m) { S.labels = m[1]; return; }
+      m = /^#mode\s+(sheet|spread)/.exec(ln); if (m) { S.mode = m[1]; return; }
       m = /^#sheet\s*(.*)$/.exec(ln); if (m) { g = nGroups++; titles[g] = m[1] || String(g + 1); inPool = false; return; }
       if (/^#pool/.test(ln)) { inPool = true; return; }
       if (ln[0] === "#") return;
@@ -1413,7 +1625,7 @@
       used[name] = 1;
       var it = have[name];
       if (!it) { it = makeItem(name, src, g); if (!src) it.missing = true; }
-      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; if (g !== undefined) it.grp = g; else delete it.grp;
+      it.sel = sel; it.rot = parseInt(p[3], 10) || 0; it.solo = (p[4] || "").trim() === "solo"; if (g !== undefined) it.grp = g; else delete it.grp;
       (inPool ? pl : ord).push(it);
     });
     if (!ord.length && !pl.length) return say("No photos in the list.");
@@ -1427,7 +1639,7 @@
   }
 
   /* ---------- 변경 감지 ---------- */
-  var SET_KEY = "contactsheet.set.", SET_S = ["auto", "cols", "rows", "gap", "ratio", "balance", "labels", "showDots", "dot", "bg", "cell"];
+  var SET_KEY = "contactsheet.set.", SET_S = ["auto", "cols", "rows", "gap", "ratio", "balance", "labels", "showDots", "dot", "bg", "cell", "mode", "pageR", "fit", "margin", "sgap", "spc"];
   var setName = null, savedSnap = "", savedName = "";
   function keyOf(it){ return it.name; }
   function snap(){
@@ -1439,6 +1651,7 @@
       pool: pool.map(keyOf),
       sel: items.concat(pool).filter(function(i){ return i.sel; }).map(keyOf),
       rot: items.concat(pool).reduce(function(o, i){ if (!i.blank && rot(i)) o[keyOf(i)] = rot(i); return o; }, {}),
+      solo: items.concat(pool).filter(function(i){ return i.solo && !i.blank; }).map(keyOf),
       S: o
     });
   }
@@ -1448,8 +1661,8 @@
     function take(list){ return (list || []).map(function(k){ var it = all[k]; if (!it || used[k]) return null; used[k] = 1; return it; }).filter(Boolean); }
     var ord = take(sv.order), pl = take(sv.pool);
     items.forEach(function(i){ if (!used[keyOf(i)]) ord.push(i); });
-    var sel = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; });
-    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
+    var sel = {}, solo = {}; (sv.sel || []).forEach(function(k){ sel[k] = 1; }); (sv.solo || []).forEach(function(k){ solo[k] = 1; });
+    ord.concat(pl).forEach(function(i){ i.sel = !!sel[keyOf(i)]; i.solo = !!solo[keyOf(i)]; i.rot = sv.rot ? sv.rot[keyOf(i)] | 0 : 0; if (sv.grp && sv.grp[keyOf(i)] !== undefined) i.grp = sv.grp[keyOf(i)]; });
     items = ord; pool = pl; renderPool();
   }
   function normalize(){
@@ -1460,7 +1673,7 @@
     var per = S.cols * S.rows, out = [];
     groups.forEach(function(g){
       if (!g || !g.length) return;
-      if (out.length) while (out.length % per) out.push({ id:0, name:"", url:"", blank:true, ok:false, sel:false });
+      if (out.length && S.mode !== "spread") while (out.length % per) out.push({ id:0, name:"", url:"", blank:true, ok:false, sel:false });
       out.push.apply(out, g);
     });
     items = out;
@@ -1471,7 +1684,7 @@
   function setStatus(){
     var d = !!isDirty();
     $("dirty").classList.toggle("on", d);
-    $("saveTop").textContent = syncing ? "Saving…" : !d && curId ? "Saved" : "Save";
+    $("saveTop").title = syncing ? "Saving…" : !d && curId ? "Saved" : "Save  ⌘S";
     $("saveTop").disabled = syncing || !d || !hasContent();
     $("saveAsBtn").disabled = !hasContent();
   }
@@ -1519,7 +1732,7 @@
     return Promise.all([run(), run(), run(), run()]);
   }
 
-  function rec(i){ var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; return o; }
+  function rec(i){ var o = { name:i.name }; if (i.src) o.src = i.src; if (i.photo) o.photo = i.photo; if (i.bkey) o.bkey = i.bkey; if (i.sel) o.sel = 1; if (rot(i)) o.rot = rot(i); if (i.grp !== undefined) o.grp = i.grp; if (i.missing) o.missing = 1; if (i.solo) o.solo = 1; return o; }
   function makeThumb(w, q){
     var r = ranges(); if (!items.length) return "";
     var W = w || 360, H = Math.round(W / aspect), c = document.createElement("canvas"); c.width = W; c.height = H;
@@ -1715,7 +1928,7 @@
       var lost = 0, jobs = [];
       function mk(r){
         var it = makeItem(r.name, r.src || "", r.grp);
-        it.sel = !!r.sel; it.rot = r.rot | 0;
+        it.sel = !!r.sel; it.rot = r.rot | 0; it.solo = !!r.solo;
         var key = gh ? r.photo : (r.bkey || r.photo);
         if (key) {
           it.photo = r.photo; it.bkey = key;
@@ -1785,7 +1998,7 @@
   function drawLib(list){
     list = list.slice().sort(function(a, b){ return b.updated - a.updated; });
     var box = $("lib"); box.innerHTML = "";
-    if (!list.length) { var em = el("div", null, gh ? "No sheets in the repo yet. Add photos and press ⌘S." : "No saved sheets yet. Add photos and press ⌘S."); em.id = "libEmpty"; box.appendChild(em); }
+    if (!list.length) { var em = el("div", "hint", "Nothing saved yet · ⌘S"); em.id = "libEmpty"; em.style.color = "var(--mute)"; box.appendChild(em); }
     list.forEach(function(sh){
       var row = el("div", "li" + (sh.id === curId ? " cur" : "")); row.tabIndex = 0; row.title = "Open " + sh.name;
       var tx = el("div"), mt = el("div", "mt"), del = el("button", "del", "Delete");
@@ -1827,7 +2040,7 @@
       g.appendChild(c);
     });
     $("lvInfo").textContent = list.length + (list.length === 1 ? " sheet" : " sheets") + (gh ? " · " + gh.repo : " · this browser");
-    $("emptyLib").textContent = list.length ? "or open one of " + list.length + " saved sheets in the library" : "";
+    $("emptyLib").textContent = list.length ? "or open the library (" + list.length + ")" : "";
   }
   var lastList = 0;
   function refreshLib(useCache){
@@ -1836,18 +2049,18 @@
     if (gh) {
       if (useCache) { drawLib(ghIndex); return; }
       lastList = Date.now();
-      ghList().then(function(list){ drawLib(list); h.textContent = "Connect any device to the same repo and token to see this list. Your own photos upload at " + PHOTO_EDGE + "px on the long edge."; })
+      ghList().then(function(list){ drawLib(list); h.textContent = ""; })
         .catch(function(e){ drawLib(ghIndex); h.textContent = e && e.status === 401 ? "Token expired or invalid. Reconnect." : "Couldn't load the GitHub list. Check your connection."; });
       return;
     }
     allSheets().then(function(list){
       drawLib(list);
-      h.textContent = "Saved in this browser only. Connect GitHub to see it on other devices.";
+      h.textContent = "";
       if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function(e){
-        h.textContent = "Saved in this browser only · " + mb(e.usage || 0) + " used. Connect GitHub to see it on other devices.";
+        if ((e.usage || 0) >= 1e6) $("ghState").textContent = "This browser · " + mb(e.usage);
       });
     }).catch(function(){
-      h.textContent = "The library isn't available in this browser (private window?). GitHub and the .txt list still work.";
+      h.textContent = "Not available in this window (private?). GitHub and .txt still work.";
     });
   }
   /* 다른 기기에서 저장한 것: 창으로 돌아오면 목록 새로 (30초에 한 번까지) */
@@ -1856,8 +2069,8 @@
   /* ---------- GitHub 연결 화면 ---------- */
   function renderGh(){
     $("ghState").textContent = gh ? gh.repo : "This browser";
-    $("ghOpen").textContent = gh ? "Disconnect" : "Connect GitHub…";
-    $("footNote").textContent = gh ? "Your photos are stored in the private repo " + gh.repo : "Photos never leave this device";
+    $("ghOpen").textContent = gh ? "Disconnect" : "Connect GitHub";
+    $("ghState").title = gh ? "Saved to the private repo " + gh.repo + " — same list on every device" : "Saved in this browser only — photos never leave this device";
   }
   $("ghOpen").onclick = function(){
     if (gh) {
@@ -1999,7 +2212,7 @@
   var wvNewSheet = true;
   function webView(src, gi){
     var g = webData[src.id]; if (!g) return;
-    $("libView").hidden = true; $("libBtn").style.fontWeight = "";
+    $("libView").hidden = true; $("libBtn").setAttribute("aria-pressed", "false");
     var list = gi < 0 ? g.reduce(function(a, x){ return a.concat(x.items); }, []) : g[gi].items;
     wv = { src:src, gi:gi, list:list, title:gi < 0 ? src.name : g[gi].title, sel:{}, anchor:-1 };
     $("webView").hidden = false; $("webView").scrollTop = 0;
@@ -2029,16 +2242,16 @@
     var on = onSheetMap(), p = wvPicked(), t = wvTargets(), inn = wv.list.filter(function(x){ return on[x.src]; }).length;
     wv.cells.forEach(function(c, k){ c.classList.toggle("sel", !!wv.sel[k]); });
     $("wvInfo").textContent = wv.list.length + " photos" + (inn ? " · " + inn + " already in" : "") + (p.length ? " · " + p.length + " picked" : "");
-    $("wvAll").textContent = p.length ? "Pick none" : "Pick all";
-    $("wvSheet").textContent = t.length ? "Add " + (p.length ? p.length : "all " + t.length) + " to sheet" : "Add to sheet";
+    $("wvAll").textContent = p.length ? "None" : "All";
+    $("wvSheet").textContent = t.length ? "Add " + (p.length ? p.length : "all " + t.length) : "Add";
     $("wvSheet").disabled = $("wvPool").disabled = !t.length;
-    $("wvPool").textContent = "Add to pool";
+    $("wvPool").textContent = "To pool";
   }
   function wvSelectAll(on){ wv.sel = {}; if (on) wv.list.forEach(function(x, k){ wv.sel[k] = true; }); wvUpd(); }
   function webClose(){ if (!wv) return; $("webView").hidden = true; wv = null; renderWeb(); }
   $("wvAll").onclick = function(){ wvSelectAll(!wvPicked().length); };
   $("wvClose").onclick = webClose;
-  seg($("wvNew"), "New sheet", [[true,"On"],[false,"Off"]], function(){ return wvNewSheet; }, function(v){ wvNewSheet = v; UPD.forEach(function(f){ f(); }); }, true);
+  seg($("wvNew"), "As new sheet", [[true,"On"],[false,"Off"]], function(){ return wvNewSheet; }, function(v){ wvNewSheet = v; UPD.forEach(function(f){ f(); }); }, true);
   function addFromWeb(intoPool){
     var on = onSheetMap(), list = wvTargets().filter(function(x){ return !on[x.src]; });
     if (!list.length) return say("Already on the sheet.");
@@ -2064,7 +2277,7 @@
   function libView(on){
     if (on) webClose();
     $("libView").hidden = !on;
-    $("libBtn").style.fontWeight = on ? "700" : "";
+    $("libBtn").setAttribute("aria-pressed", String(!!on));
     if (on) refreshLib(true), (gh && refreshLib());
   }
   $("libBtn").onclick = function(){ libView($("libView").hidden); };
