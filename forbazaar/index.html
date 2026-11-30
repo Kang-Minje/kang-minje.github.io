@@ -37,12 +37,15 @@
     /* 글 페이지 (사진 다음 스테이트먼트, 마지막 CV): 원래 자리 그대로 */
     .sheet { position: fixed; top: var(--st, 48px); bottom: var(--d-left); left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
     /* 인덱스: 사진 자리 전체에 모든 스프레드를 작게. 누르면 그 스프레드로 */
-    .fb-index { left: var(--sl, 260px); align-content: flex-start; flex-wrap: wrap; gap: 32px 32px; }
-    .fb-index.sheet.on { display: flex; }
-    .ix-sp { display: flex; gap: 6px; cursor: pointer; }
-    .ix-sp img { display: block; height: var(--ih, 120px); width: auto; }
-    .fb-index:hover .ix-sp { opacity: .55; }
-    .fb-index .ix-sp:hover { opacity: 1; }
+    /* 인덱스: 메인 사이트 시리즈 그리드와 같은 문법 — 세로 1칸, 가로 2칸, 행 안에서 위 정렬, 아래 n/N.
+       칸 수·칸 너비는 한 화면에 다 들어가는 가장 큰 값 (JS fitIndex) */
+    .fb-index { left: var(--sl, 260px); overflow: hidden; }
+    .fb-index.sheet.on { display: grid; grid-template-columns: repeat(var(--ixc, 6), var(--ixw, 120px)); column-gap: var(--ixg, 24px); row-gap: var(--ixr, 32px); justify-content: end; align-items: start; align-content: start; }
+    .ix-it { cursor: pointer; display: flex; flex-direction: column; }
+    .ix-it img { display: block; width: 100%; height: auto; }
+    .ix-n { margin-top: 12px; font-size: 11px; line-height: 13px; text-align: center; }
+    .fb-index:hover .ix-it { opacity: .55; }
+    .fb-index .ix-it:hover { opacity: 1; }
     /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
     .fb-text { z-index: 2; }
     .bx { background: #fff; padding: 0 5px; margin-left: -5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -79,7 +82,8 @@
       /* 글 페이지: 화면 전체에서 스크롤, 위쪽은 하얀 정보 블록 아래로 지나감 */
       .sheet { position: fixed; inset: 0; left: 0; right: 0; top: 0; bottom: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
       .fb-text, .fb-cv { grid-template-columns: 1fr; row-gap: 32px; }
-      .fb-index { --ih: 72px; gap: 20px; align-content: flex-start; }
+      .fb-index { overflow-y: auto; }
+      .fb-index.sheet.on { grid-template-columns: repeat(2, 1fr); column-gap: 12px; row-gap: 24px; justify-content: stretch; }
       .spread figcaption { padding-right: 100px; }
       .fb-text section[lang="ko"] { order: 1; }
       .fb-text section:not([lang]) { order: 2; }
@@ -190,22 +194,45 @@
     const blocks = [...stage.children];               // spreads, index, statement, cv
     const idx = stage.querySelector('.fb-index'), txt = stage.querySelector('.fb-text');
     const spreads = blocks.filter(b => b.classList.contains('spread'));
-    spreads.forEach((sp, si) => {
-      const g = document.createElement('div'); g.className = 'ix-sp'; g.dataset.si = si;
-      [...sp.querySelectorAll('img')].forEach(im => { const t = document.createElement('img'); t.src = im.dataset.src || im.getAttribute('src'); t.alt = im.alt; t.loading = 'lazy'; t.width = +im.getAttribute('width'); t.height = +im.getAttribute('height'); g.appendChild(t); });
-      idx.appendChild(g);
+    const ix = [];
+    const allImgs = spreads.flatMap((sp, si) => [...sp.querySelectorAll('img')].map(im => ({ im, si })));
+    allImgs.forEach(({ im, si }, k) => {
+      const g = document.createElement('div'); g.className = 'ix-it'; g.dataset.si = si;
+      const t = document.createElement('img'); t.src = im.dataset.src || im.getAttribute('src'); t.alt = im.alt; t.loading = 'lazy';
+      const w = +im.getAttribute('width'), h = +im.getAttribute('height'); t.width = w; t.height = h;
+      const n = document.createElement('div'); n.className = 'ix-n'; n.textContent = (k + 1) + '/' + allImgs.length;
+      g.append(t, n); idx.appendChild(g); ix.push({ el: g, r: w / h, span: w > h ? 2 : 1 });
     });
     idx.addEventListener('click', e => {
-      const g = e.target.closest('.ix-sp'); if (!g) return;
+      const g = e.target.closest('.ix-it'); if (!g) return;
       e.stopPropagation();
       const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el));
     });
-    // 인덱스 썸네일 높이: 사진 자리 안에 전부 들어가는 가장 큰 값 (폰은 고정, 스크롤)
+    // 칸에 차례로 채우기: 가로는 2칸, 남은 칸이 모자라면 다음 행. 높이는 칸 너비에 비례하므로 칸 수마다 가장 큰 너비를 구함
+    function packIndex(C) {
+      const rows = []; let row = [], used = 0;
+      ix.forEach(it => { const sp = Math.min(it.span, C); if (used + sp > C) { rows.push(row); row = []; used = 0; } row.push({ it, col: used, sp }); used += sp; });
+      if (row.length) rows.push(row);
+      return rows;
+    }
     function fitIndex() {
-      if (small.matches || !idx.classList.contains('on')) return;
-      let lo = 20, hi = 600;
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; idx.style.setProperty('--ih', m + 'px'); if (idx.scrollHeight <= idx.clientHeight + 1) lo = m; else hi = m; }
-      idx.style.setProperty('--ih', lo + 'px');
+      if (!idx.classList.contains('on')) return;
+      const G = small.matches ? 12 : 24, R = small.matches ? 24 : 32, LAB = 25;
+      let best = null;
+      const W = idx.clientWidth, H = idx.clientHeight;
+      for (let C = small.matches ? 2 : 3; C <= (small.matches ? 2 : 10); C++) {
+        const rows = packIndex(C);
+        // 행 높이 = max((sp*w + (sp-1)*G) / r) → w에 대해 a*w + b 꼴
+        let a = 0, b = 0;
+        rows.forEach(rw => { let ra = 0, rb = 0; rw.forEach(x => { const ha = x.sp / x.it.r, hb = (x.sp - 1) * G / x.it.r; if (ha * 300 + hb > ra * 300 + rb) { ra = ha; rb = hb; } }); a += ra; b += rb + LAB; });
+        b += (rows.length - 1) * R;
+        let w = (W - (C - 1) * G) / C;
+        if (!small.matches) w = Math.min(w, (H - b) / a);
+        if (!best || w > best.w) best = { C, w: Math.floor(w), rows };
+      }
+      idx.style.setProperty('--ixc', best.C); idx.style.setProperty('--ixw', best.w + 'px');
+      idx.style.setProperty('--ixg', G + 'px'); idx.style.setProperty('--ixr', R + 'px');
+      best.rows.forEach((rw, ri) => rw.forEach(x => { x.it.el.style.gridRow = String(ri + 1); x.it.el.style.gridColumn = (x.col + 1) + ' / span ' + x.sp; }));
     }
     const count = document.getElementById('count'), cur = document.getElementById('cur'), lbl = cur.firstElementChild;
     const small = matchMedia('(max-width: 600px)'), fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -286,7 +313,7 @@
     stage.addEventListener('mousemove', e => {
       lastX = e.clientX; lastY = e.clientY;
       if (!fine.matches) return;
-      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .ix-sp');
+      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .ix-it');
       hover = !onText; cur.classList.toggle('on', hover); stage.style.cursor = onText ? 'auto' : '';
       if (hover) label(lastX, lastY);
     });
