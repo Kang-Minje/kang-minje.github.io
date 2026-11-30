@@ -70,9 +70,12 @@
     /* counter, bottom right like the main site */
     #count { position: fixed; right: var(--d-left); bottom: 40px; font-variant-numeric: tabular-nums; }
     /* 인덱스 버튼: 9칸 작은 사각형, 인덱스가 보이면 틈이 닫혀 하나의 사각형 (leejaeho.info와 같은 방식). 항상 보임 */
-    #ixb { position: fixed; z-index: 1200; left: var(--d-left); top: var(--ixt, 360px); box-sizing: content-box; width: 11px; height: 11px; padding: 6px; margin: -6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; border: 0; background: none; cursor: pointer; transition: gap .35s cubic-bezier(.2, .7, .2, 1); }
-    #ixb i { background: #000; }
-    #ixb.on { gap: 0; }
+    /* 오른쪽 아래, 쪽 번호 왼쪽: [9칸 아이콘] ( index view ) */
+    #ixb { position: fixed; z-index: 1200; right: calc(var(--d-left) + var(--cw, 74px) + 16px); bottom: 40px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; color: inherit; line-height: 16px; cursor: pointer; }
+    #ixb .g { width: 11px; height: 11px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; transition: gap .35s cubic-bezier(.2, .7, .2, 1); }
+    #ixb .g i { background: #000; }
+    #ixb.on .g { gap: 0; }
+    #ixb:hover .t { text-decoration: underline 1px; text-underline-offset: 2px; }
 
     /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
     @media (hover: hover) and (pointer: fine) {
@@ -101,7 +104,9 @@
       .fb-text section:not([lang]) { order: 2; }
       .fb-cv dl { grid-template-columns: 76px 1fr; }
       #count { right: 20px; bottom: 24px; }
-      #ixb { left: auto; right: 20px; top: calc(env(safe-area-inset-top) + 22px); }
+      #ixb { right: 20px; bottom: auto; top: calc(env(safe-area-inset-top) + 22px); }
+      #ixb .t { display: none; }
+      .fb-cv.sheet { padding-top: calc(var(--m-top, 300px) + 28px); }   /* 위 글과의 간격 48 = 항목 간격 32의 1.5배 */
     }
     .p-minfo { display: none; }
     @media (max-width: 600px) {
@@ -124,14 +129,14 @@
     <div class="spacer"></div>
     <div class="spacer"></div>
     <div class="spacer"></div>
-    <a href="/CV+Portfolio/KangMinje_CVandPortfolio.zip" download="KangMinje_CVandPortfolio.zip" class="d-link">→ portfolio / cv</a>
+    <a href="/forbazaar/KangMinje_CVandPortfolio.zip" download="KangMinje_CVandPortfolio.zip" class="d-link">→ portfolio / cv</a>
     <div class="spacer"></div>
     <p><a href="mailto:info@kangminje.com?subject=Inquiry%20%E2%80%94%20KangMinje%20Studio" class="d-link">info@kangminje.com</a><br>+82 10 9323 9432</p>
   </div>
 
 
 
-  <button id="ixb" type="button" aria-label="Index" aria-pressed="false" title="Index"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
+  <button id="ixb" type="button" aria-label="Index view" aria-pressed="false"><span class="g" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="t">( index view )</span></button>
 
   <!-- 모바일 상단 정보 -->
   <div class="p-minfo">
@@ -294,7 +299,7 @@
       const root = document.documentElement.style;
       root.setProperty('--sl', Math.ceil(info.right + 40) + 'px');
       root.setProperty('--il', Math.ceil(info.right + 32) + 'px');   // 인덱스는 조금 더 왼쪽까지
-      root.setProperty('--ixt', Math.ceil(info.bottom + 32) + 'px'); // 인덱스 버튼: 연락처 아래
+      { const t = count.textContent; count.textContent = '0000 / ' + pad(total()); root.setProperty('--cw', Math.ceil(count.getBoundingClientRect().width) + 'px'); count.textContent = t; }
       root.setProperty('--st', Math.ceil(info.top) + 'px');
       const W = stage.clientWidth, H = stage.clientHeight, line = 16;
       const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
