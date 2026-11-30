@@ -95,6 +95,7 @@
       .fb-index.sheet.on { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 10px; row-gap: 20px; align-content: start; }
       .ix-row { display: contents; }
       .ix-it { width: auto !important; }
+      .ix-it img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
       .spread figcaption { padding-right: 100px; }
       .fb-text section[lang="ko"] { order: 1; }
       .fb-text section:not([lang]) { order: 2; }
@@ -221,11 +222,29 @@
     const ROWS = [[1, 6, 2], [7, 10, 8], [11, 14, 13]];   // [첫 번호, 끝 번호, 기준 번호]
     const rowEls = ROWS.map(([a, b]) => { const r = document.createElement('div'); r.className = 'ix-row'; ix.slice(a - 1, b).forEach(x => r.appendChild(x.el)); idx.appendChild(r); return r; });
     ix.slice(ROWS[ROWS.length - 1][1]).forEach(x => rowEls[rowEls.length - 1].appendChild(x.el));
+    const openSpread = g => { const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el)); };
+    /* 마우스: 누르면 그 스프레드로.
+       터치: 다른 페이지와 똑같이 톡 = 왼쪽 절반 이전 / 오른쪽 절반 다음 (인덱스가 화면을 다 채워도 실수로 열리지 않게),
+       꾹 누르면(0.45초) 그 스프레드로 */
+    let lp = null, quietUntil = 0;   // 꾹 누른 뒤 따라오는 click은 무시
     idx.addEventListener('click', e => {
       const g = e.target.closest('.ix-it'); if (!g) return;
-      e.stopPropagation();
-      const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el));
+      if (performance.now() < quietUntil) { e.stopPropagation(); return; }
+      if (!fine.matches) return;            // 터치: 페이지 넘김으로 흘려보냄
+      e.stopPropagation(); openSpread(g);
     });
+    idx.addEventListener('touchstart', e => {
+      const g = e.target.closest('.ix-it'); if (!g || e.touches.length > 1) return;
+      const t = e.touches[0], x0 = t.clientX, y0 = t.clientY;
+      clearTimeout(lp && lp.t);
+      lp = { x0, y0, t: setTimeout(() => { quietUntil = performance.now() + 800; lp = null; if (navigator.vibrate) navigator.vibrate(10); openSpread(g); }, 450) };
+    }, { passive: true });
+    idx.addEventListener('touchmove', e => {
+      if (!lp) return; const t = e.touches[0];
+      if (Math.hypot(t.clientX - lp.x0, t.clientY - lp.y0) > 8) { clearTimeout(lp.t); lp = null; }
+    }, { passive: true });
+    idx.addEventListener('touchend', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
+    idx.addEventListener('contextmenu', e => { if (e.target.closest('.ix-it')) e.preventDefault(); });
     // 칸에 차례로 채우기: 가로는 2칸, 남은 칸이 모자라면 다음 행. 높이는 칸 너비에 비례하므로 칸 수마다 가장 큰 너비를 구함
     // 기준 사진의 높이 = 칸 너비 w로 그 사진이 차지할 높이(세로 1칸, 가로 2칸). 그 행의 사진은 모두 그 높이.
     // 행 너비·전체 높이가 w에 비례하므로, 한 화면에 들어가는 가장 큰 w를 바로 계산
@@ -344,7 +363,7 @@
     });
     stage.addEventListener('mouseleave', () => { hover = false; cur.classList.remove('on'); });
     stage.addEventListener('click', e => {
-      if (e.target.closest('a')) return;
+      if (e.target.closest('a') || performance.now() < quietUntil) return;
       const r = stage.getBoundingClientRect();
       go(e.clientX < r.left + r.width / 2 ? -1 : 1);
     });
