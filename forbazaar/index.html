@@ -65,6 +65,10 @@
 
     /* counter, bottom right like the main site */
     #count { position: fixed; right: var(--d-left); bottom: 40px; font-variant-numeric: tabular-nums; }
+    /* 인덱스 버튼: 9칸 작은 사각형, 인덱스가 보이면 틈이 닫혀 하나의 사각형 (leejaeho.info와 같은 방식). 항상 보임 */
+    #ixb { position: fixed; z-index: 1200; left: var(--d-left); top: var(--ixt, 360px); box-sizing: content-box; width: 11px; height: 11px; padding: 6px; margin: -6px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; border: 0; background: none; cursor: pointer; transition: gap .35s cubic-bezier(.2, .7, .2, 1); }
+    #ixb i { background: #000; }
+    #ixb.on { gap: 0; }
 
     /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
     @media (hover: hover) and (pointer: fine) {
@@ -92,6 +96,7 @@
       .fb-text section:not([lang]) { order: 2; }
       .fb-cv dl { grid-template-columns: 76px 1fr; }
       #count { right: 20px; bottom: 24px; }
+      #ixb { left: auto; right: 20px; top: calc(env(safe-area-inset-top) + 22px); }
     }
     .p-minfo { display: none; }
     @media (max-width: 600px) {
@@ -120,6 +125,8 @@
   </div>
 
 
+
+  <button id="ixb" type="button" aria-label="Index" aria-pressed="false" title="Index"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></button>
 
   <!-- 모바일 상단 정보 -->
   <div class="p-minfo">
@@ -264,6 +271,7 @@
       const root = document.documentElement.style;
       root.setProperty('--sl', Math.ceil(info.right + 40) + 'px');
       root.setProperty('--il', Math.ceil(info.right + 32) + 'px');   // 인덱스는 조금 더 왼쪽까지
+      root.setProperty('--ixt', Math.ceil(info.bottom + 32) + 'px'); // 인덱스 버튼: 연락처 아래
       root.setProperty('--st', Math.ceil(info.top) + 'px');
       const W = stage.clientWidth, H = stage.clientHeight, line = 16;
       const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
@@ -302,7 +310,16 @@
       const k = steps.slice(0, i + 1).filter(s => s.figs).length;
       count.textContent = st.figs ? pad(k) + ' / ' + pad(total()) : '';
       if (hover) label(lastX, lastY);
+      if (st.figs) back = i;
+      const open = idx.classList.contains('on');
+      ixb.classList.toggle('on', open); ixb.setAttribute('aria-pressed', String(open));
     }
+    // 인덱스 버튼: 누르면 인덱스로, 인덱스가 보일 때 누르면 보던 사진으로
+    const ixb = document.getElementById('ixb'); let back = 0;
+    ixb.addEventListener('click', () => {
+      if (idx.classList.contains('on')) show(back);
+      else show(steps.findIndex(x => x.el === idx));
+    });
     const go = d => show(i + d);
 
     // the word that follows the pointer
