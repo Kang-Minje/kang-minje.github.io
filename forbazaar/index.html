@@ -46,6 +46,10 @@
     .ix-it { cursor: pointer; display: flex; flex-direction: column; flex: none; }
     .ix-it img { display: block; width: 100%; height: auto; }
     .ix-it:hover img { outline: 1px solid #000; }
+    /* 스테이트먼트가 뜨면 인덱스 위에 불투명도 90% 흰색 한 겹 (흰 바탕 위라 사진을 10%로 두는 것과 같음, 스크롤해도 같이 따라감) */
+    .ix-it { transition: opacity .25s linear; }
+    .fb-index.veil .ix-it { opacity: .1; }
+    .fb-index.veil .ix-it:hover img { outline: 0; }
     .ix-n { margin-top: 8px; font-size: 11px; line-height: 13px; text-align: center; }
     /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
     .fb-text { z-index: 2; }
@@ -304,6 +308,7 @@
       i = Math.max(0, Math.min(steps.length - 1, n));
       const st = steps[i];
       blocks.forEach(b => b.classList.toggle('on', b === st.el || (st.el === txt && b === idx)));
+      idx.classList.toggle('veil', st.el === txt);
       fitIndex();
       if (st.figs) [...st.el.children].forEach(f => f.classList.toggle('off', !st.figs.includes(f)));
       fit(st); load(st); load(steps[i + 1]); load(steps[i - 1]);
