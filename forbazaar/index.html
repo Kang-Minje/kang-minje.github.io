@@ -39,11 +39,11 @@
     /* 인덱스: 사진 자리 전체에 모든 스프레드를 작게. 누르면 그 스프레드로 */
     /* 인덱스: 메인 사이트 시리즈 그리드와 같은 문법 — 세로 1칸, 가로 2칸, 행 안에서 위 정렬, 아래 n/N.
        칸 수·칸 너비는 한 화면에 다 들어가는 가장 큰 값 (JS fitIndex) */
-    .fb-index { left: var(--sl, 260px); overflow: hidden; }
+    .fb-index { left: var(--il, 228px); overflow: hidden; }
     .fb-index.sheet.on { display: grid; grid-template-columns: repeat(var(--ixc, 6), var(--ixw, 120px)); column-gap: var(--ixg, 24px); row-gap: var(--ixr, 32px); justify-content: end; align-items: start; align-content: start; }
     .ix-it { cursor: pointer; display: flex; flex-direction: column; }
     .ix-it img { display: block; width: 100%; height: auto; }
-    .ix-n { margin-top: 12px; font-size: 11px; line-height: 13px; text-align: center; }
+    .ix-n { margin-top: 8px; font-size: 11px; line-height: 13px; text-align: center; }
     .fb-index:hover .ix-it { opacity: .55; }
     .fb-index .ix-it:hover { opacity: 1; }
     /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
@@ -209,15 +209,16 @@
       const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el));
     });
     // 칸에 차례로 채우기: 가로는 2칸, 남은 칸이 모자라면 다음 행. 높이는 칸 너비에 비례하므로 칸 수마다 가장 큰 너비를 구함
+    const BREAK_BEFORE = [7];   // 이 번호(n/N) 앞에서 줄바꿈: 첫 행은 6장까지
     function packIndex(C) {
       const rows = []; let row = [], used = 0;
-      ix.forEach(it => { const sp = Math.min(it.span, C); if (used + sp > C) { rows.push(row); row = []; used = 0; } row.push({ it, col: used, sp }); used += sp; });
+      ix.forEach((it, k) => { const sp = Math.min(it.span, C); if (used + sp > C || (used && BREAK_BEFORE.includes(k + 1))) { rows.push(row); row = []; used = 0; } row.push({ it, col: used, sp }); used += sp; });
       if (row.length) rows.push(row);
       return rows;
     }
     function fitIndex() {
       if (!idx.classList.contains('on')) return;
-      const G = small.matches ? 12 : 24, R = small.matches ? 24 : 32, LAB = 25;
+      const G = small.matches ? 10 : 12, R = small.matches ? 20 : 20, LAB = 21;
       let best = null;
       const W = idx.clientWidth, H = idx.clientHeight;
       for (let C = small.matches ? 2 : 3; C <= (small.matches ? 2 : 10); C++) {
@@ -261,6 +262,7 @@
       const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-left')) || 64;
       const root = document.documentElement.style;
       root.setProperty('--sl', Math.ceil(info.right + 40) + 'px');
+      root.setProperty('--il', Math.ceil(info.right + 32) + 'px');   // 인덱스는 조금 더 왼쪽까지
       root.setProperty('--st', Math.ceil(info.top) + 'px');
       const W = stage.clientWidth, H = stage.clientHeight, line = 16;
       const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
