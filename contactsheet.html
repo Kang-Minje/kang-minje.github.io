@@ -233,6 +233,7 @@
   /* 모바일 전용 요소: 데스크톱에선 숨김 */
   #tabs, #pickbar, #fsBar { display:none; }
   #ghForm .hint, #poolCount, #wHint { color:var(--mute); }
+  #ghForm .hint a { color:inherit; text-decoration:underline; }
   .body0 { display:flex; flex-direction:column; gap:8px; }
   .body0 + .body0 { margin-top:6px; }
   .body0:empty { display:none; }
@@ -348,10 +349,11 @@
       <div class="hint" id="libHint"></div>
       <div class="row"><span class="k">Storage</span><span id="ghState" class="nm"></span><button id="ghOpen" class="btn">Connect</button></div>
       <div id="ghForm" hidden>
-        <div class="fd"><span class="k">Repo</span><input id="ghRepo" type="text" spellcheck="false" autocomplete="off" placeholder="Kang-Minje/milchak-data"></div>
+        <div class="fd"><span class="k">Repo</span><input id="ghRepo" type="text" spellcheck="false" autocomplete="off" placeholder="owner/milchak-data"></div>
         <div class="fd"><span class="k">Token</span><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></div>
         <div class="row"><button id="ghConnect" class="btn pri">Connect</button><button id="ghCancel" class="btn">Cancel</button></div>
         <div class="hint">Private repo · token with Contents read &amp; write. Kept in this browser only.</div>
+        <div class="hint">First time: <a href="https://github.com/new?name=milchak-data&amp;visibility=private&amp;description=Contact+sheets" target="_blank" rel="noopener">new repo</a> · <a href="https://github.com/settings/personal-access-tokens/new?name=milchak&amp;description=kangminje.com+contact+sheet&amp;contents=write" target="_blank" rel="noopener">new token</a></div>
       </div>
       <div class="row" title="Order, dots, pool and sheet breaks as a .txt — for backups or moving between computers"><span class="k">List</span><button id="listSave" class="btn">Save .txt</button><button id="listLoad" class="btn">Load .txt</button></div>
       <input id="listFile" type="file" accept=".txt,text/plain" hidden>
@@ -2173,7 +2175,11 @@
       if (!r.private) throw ghErr(0, "public");
       if (r.permissions && r.permissions.push === false) throw ghErr(403);
       g.branch = r.default_branch || "main";
-      return api("/git/ref/heads/" + g.branch);
+      return api("/git/ref/heads/" + g.branch).catch(function(e){
+        if (e.status !== 409) throw e;
+        say("Setting up the empty repo…");
+        return api("/contents/index.json", { method:"PUT", body:{ message:"Start contact sheet library", content:btoa("[]"), branch:g.branch } });
+      });
     }).then(function(){
       try { localStorage.setItem(GH_KEY, JSON.stringify(g)); } catch(e) {}
       $("ghForm").hidden = true; $("ghToken").value = "";
@@ -2185,7 +2191,6 @@
         : e.status === 401 ? "Invalid token."
         : e.status === 403 ? "This token can't write (check Contents read & write)."
         : e.status === 404 ? "Repo not found. Check the name and the token's repo access."
-        : e.status === 409 ? "The repo is empty. Add a README to initialize it."
         : "Couldn't connect.");
     });
   };
