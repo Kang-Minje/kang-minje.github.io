@@ -60,6 +60,9 @@
     .fb-text p + p { margin-top: var(--d-line); }
     .fb-text [lang="ko"] { word-break: keep-all; }
     .fb-text .head { grid-column: 1 / -1; margin-bottom: 48px; }
+    .fb-text .more { grid-column: 1 / -1; margin-top: 48px; }
+    .fb-text .more u { text-decoration: none; }
+    .fb-text .more a:hover u { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
     .fb-cv { grid-template-columns: minmax(0, 560px); row-gap: 40px; align-content: start; }
     .fb-cv dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; }
     .fb-cv dd { margin: 0; word-break: keep-all; }
@@ -111,6 +114,7 @@
       .spread figcaption { padding-right: 100px; }
       .fb-text section[lang="ko"] { order: 1; }
       .fb-text section:not([lang]) { order: 2; }
+      .fb-text .more { order: 3; margin-top: 0; }
       .fb-cv dl { grid-template-columns: 76px 1fr; }
       #count { right: 20px; bottom: 24px; }
       #ixb { right: 20px; bottom: auto; top: calc(env(safe-area-inset-top) + 22px); }
@@ -173,18 +177,19 @@
     <div class="fb-index sheet" aria-label="Index"></div>
     <div class="fb-text sheet" data-kind="text">
       <p class="head"><span class="bx">The Korea Fashion Photography Prize 2027<br>Harper’s BAZAAR Korea × KFPA</span></p>
-      <section>
-        <p><span class="bx">(EN)</span></p>
-        <p><span class="bx">Kang Minje moves the traces of suppressed emotion into matter. The emotion he works with is the hollowness of a youth pressed down within the system. It recalls han, the Korean sentiment of an earlier age.</span></p>
-        <p><span class="bx">Instead of slick digital data, he treats the photograph as an object with mass and flesh, folding the print and intervening by hand in extreme push development and printing.</span></p>
-        <p><span class="bx">Because he believes the fact that it was there still carries weight, he calls himself a photographer in the AI imaging era. His work asks again after the place of the body, lost in technological acceleration.</span></p>
-      </section>
       <section lang="ko">
         <p><span class="bx">(KR)</span></p>
         <p><span class="bx">강민제는 억눌린 감정의 자국을 물질로 옮긴다. 그가 다루는 정서는 제도 안에서 눌려 생긴 젊음의 공허다. 오래전 한국의 한이라는 정서와 닮아 있다.</span></p>
         <p><span class="bx">매끄러운 디지털 데이터 대신, 그는 사진을 무게와 피부를 지닌 사물로 다루며 인화지를 접고 극단적인 증감 현상과 인화 과정에 직접 개입한다.</span></p>
         <p><span class="bx">무언가 실제로 그 자리에 있었다는 사실의 무게를 믿기에, 그는 AI 이미징 시대에도 스스로를 사진가로 칭한다. 그의 작업은 기술적 가속 속에서 상실된 몸의 자리를 다시 묻는다.</span></p>
       </section>
+      <section>
+        <p><span class="bx">(EN)</span></p>
+        <p><span class="bx">Kang Minje moves the traces of suppressed emotion into matter. The emotion he works with is the hollowness of a youth pressed down within the system. It recalls han, the Korean sentiment of an earlier age.</span></p>
+        <p><span class="bx">Instead of slick digital data, he treats the photograph as an object with mass and flesh, folding the print and intervening by hand in extreme push development and printing.</span></p>
+        <p><span class="bx">Because he believes the fact that it was there still carries weight, he calls himself a photographer in the AI imaging era. His work asks again after the place of the body, lost in technological acceleration.</span></p>
+      </section>
+      <p class="more"><span class="bx">more images:</span><br><a href="https://kangminje.com/fragilecalendar" target="_blank" rel="noopener"><span class="bx">→ <u>fragile calendar</u></span></a></p>
     </div>
     <div class="fb-cv sheet">
       <section>
@@ -381,7 +386,7 @@
     stage.addEventListener('mousemove', e => {
       lastX = e.clientX; lastY = e.clientY;
       if (!fine.matches) return;
-      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .ix-it');
+      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .sheet .more, .ix-it');
       hover = !onText; cur.classList.toggle('on', hover); stage.style.cursor = onText ? 'auto' : '';
       if (hover) label(lastX, lastY);
     });
