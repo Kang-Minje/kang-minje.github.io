@@ -65,7 +65,8 @@
     .fb-text section { max-width: 420px; }
     .fb-text p + p { margin-top: var(--d-line); }
     .fb-text [lang="ko"] { word-break: keep-all; }
-    .fb-text section[lang="ko"] { line-height: 1.35; }   /* 국문 스테이트먼트 행간 */
+    .fb-text section[lang="ko"] { line-height: 1.43; }   /* 국문 스테이트먼트 행간 */
+    .fb-text section:not([lang]) { line-height: 1.27; }   /* 영문 스테이트먼트 행간 */
     .fb-text .head { grid-column: 1 / -1; margin-bottom: 48px; }
     .fb-text .more { grid-column: 1 / -1; margin-top: 48px; }
     .fb-text .more u { text-decoration: none; }
