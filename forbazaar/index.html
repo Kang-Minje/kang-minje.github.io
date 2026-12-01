@@ -54,6 +54,7 @@
     /* 스테이트먼트가 뜨면 인덱스 위에 불투명도 90% 흰색 한 겹 (흰 바탕 위라 사진을 10%로 두는 것과 같음, 스크롤해도 같이 따라감) */
     .ix-it { transition: opacity .25s linear; }
     .fb-index.veil .ix-it { opacity: .1; }
+    .fb-index.veil .ix-it { pointer-events: none; }   /* 스테이트먼트 위에서는 흰 막이 덮은 것처럼: 사진 클릭·꾹 누르기·호버 없음, 누르면 페이지만 넘어감 */
     .fb-index.veil .ix-it:hover img { outline: 0; }
     .ix-n { margin-top: 9px; font-size: 12.5px; line-height: 15px; text-align: center; }
     /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
