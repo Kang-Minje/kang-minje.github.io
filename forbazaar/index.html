@@ -24,7 +24,7 @@
     /* 사진 자리: 오른쪽 여백에 붙고, 왼쪽은 이름 블록 직전까지. 높이는 모든 스프레드가 같고 가로·딥틱은 왼쪽으로 길어짐
        (--sl·--st는 JS가 실제 글자 위치로 맞춤) */
     #stage {
-      position: fixed; top: var(--st, 96px); bottom: var(--d-left); left: var(--sl, 260px); right: var(--d-left);
+      position: fixed; top: calc(var(--st, 48px) + 32px); bottom: var(--d-left); left: var(--sl, 260px); right: var(--d-left);
       transition: opacity .15s linear; user-select: none; -webkit-user-select: none;
     }
     .spread { position: absolute; inset: 0; display: none; align-items: flex-start; justify-content: flex-end; gap: 24px; padding-top: var(--pt, 0px); }
@@ -35,7 +35,7 @@
     .spread figcaption { margin-top: 10px; font-size: 10pt; line-height: var(--d-line); }
 
     /* 글 페이지 (사진 다음 스테이트먼트, 마지막 CV): 원래 자리 그대로 */
-    .sheet { position: fixed; top: var(--st, 48px); bottom: var(--d-left); left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
+    .sheet { position: fixed; top: calc(var(--st, 48px) + 32px); bottom: var(--d-left); left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
     /* 인덱스: 사진 자리 전체에 모든 스프레드를 작게. 누르면 그 스프레드로 */
     /* 인덱스: 메인 사이트 시리즈 그리드와 같은 문법 — 세로 1칸, 가로 2칸, 행 안에서 위 정렬, 아래 n/N.
        칸 수·칸 너비는 한 화면에 다 들어가는 가장 큰 값 (JS fitIndex) */
@@ -77,9 +77,12 @@
     #ixb.on .g { gap: 0; }
     #ixb:hover .t { text-decoration: underline 1px; text-underline-offset: 2px; }
 
-    /* 포트폴리오 링크: 사진 위 (위치는 JS가 사진 왼쪽 위 모서리에 맞춤), 글·인덱스 페이지에서는 숨김 */
-    #pdf { position: fixed; left: 0; top: 0; z-index: 60; line-height: var(--d-line); white-space: nowrap; visibility: hidden; }
-    #pdf.on { visibility: visible; }
+    /* 포트폴리오 링크: 컴퓨터는 우측 상단 이름 줄에 고정 (사진 오른쪽 끝 = --d-left). 폰은 JS가 사진 왼쪽 위에 붙이고 글·인덱스에서는 숨김 */
+    #pdf { position: fixed; top: var(--st, 48px); right: var(--d-left); z-index: 60; line-height: var(--d-line); white-space: nowrap; }
+    @media (max-width: 600px) {
+      #pdf { top: 0; right: auto; left: 0; visibility: hidden; }
+      #pdf.on { visibility: visible; }
+    }
     #pdf:hover { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
 
     /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
@@ -137,8 +140,8 @@
 
 
 
-  <!-- 포트폴리오 PDF: 지금 보이는 사진 바로 위, 사진 왼쪽 끝에 맞춤 (JS pin) -->
-  <a id="pdf" href="/forbazaar/KangMinje_Portfolio.pdf" target="_blank" rel="noopener">→ portfolio / cv</a>
+  <!-- 포트폴리오 PDF: 컴퓨터는 우측 상단(이름 줄, 사진 오른쪽 끝에 맞춤), 폰은 사진 바로 위 왼쪽 (JS pin) -->
+  <a id="pdf" href="/forbazaar/KangMinje_Portfolio.pdf" target="_blank" rel="noopener">↓ portfolio / cv</a>
 
   <button id="ixb" type="button" aria-label="Index view" aria-pressed="false"><span class="g" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="t">( index view )</span></button>
 
@@ -314,8 +317,9 @@
         h = Math.min(h, (W - GAP() * (fs.length - 1)) / sum);
       });
       // 기준: 1440×900 화면에서 580px. 화면 높이에 비례하고, 넓은 스프레드가 안 들어가면 그만큼만
-      H0 = Math.max(1, Math.floor(Math.min(h, innerHeight * 580 / 900)));
-      root.setProperty('--pt', Math.max(0, Math.floor((H - H0 - cap) / 2)) + 'px');
+      // 사진 자리 높이를 다 씀 (가장 넓은 스프레드가 이름 블록에 닿으면 그만큼만)
+      H0 = Math.max(1, Math.floor(h));
+      root.setProperty('--pt', '0px');
     }
     function fit(st) {
       if (!st.figs) return;
@@ -350,6 +354,7 @@
     // 포트폴리오 링크를 지금 보이는 첫 사진의 왼쪽 위, 한 줄 위에 붙임
     const pdf = document.getElementById('pdf');
     function pin() {
+      if (!small.matches) { pdf.style.transform = ''; return; }
       const st = steps[i], f = st && st.figs && st.figs[0];
       pdf.classList.toggle('on', !!f);
       if (!f) return;
