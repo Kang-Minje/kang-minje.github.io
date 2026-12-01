@@ -77,6 +77,11 @@
     #ixb.on .g { gap: 0; }
     #ixb:hover .t { text-decoration: underline 1px; text-underline-offset: 2px; }
 
+    /* 포트폴리오 링크: 사진 위 (위치는 JS가 사진 왼쪽 위 모서리에 맞춤), 글·인덱스 페이지에서는 숨김 */
+    #pdf { position: fixed; left: 0; top: 0; z-index: 60; line-height: var(--d-line); white-space: nowrap; visibility: hidden; }
+    #pdf.on { visibility: visible; }
+    #pdf:hover { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
+
     /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
     @media (hover: hover) and (pointer: fine) {
       #stage { cursor: none; }
@@ -89,7 +94,7 @@
 
     @media (max-width: 600px) {
       /* 사진: 연락처 아래 20px부터 카운터 줄까지, 하단 정렬 (top은 JS가 연락처 위치로 맞춤) */
-      #stage { top: var(--m-top, 300px); bottom: 24px; left: 20px; right: 20px; z-index: 1; touch-action: none; }
+      #stage { top: calc(var(--m-top, 300px) + 24px); bottom: 24px;   /* +24: 사진 위 포트폴리오 링크 한 줄 */ left: 20px; right: 20px; z-index: 1; touch-action: none; }
       .spread { align-items: flex-end; justify-content: flex-start; padding-top: 0; }
       /* 글 페이지: 화면 전체에서 스크롤, 위쪽은 하얀 정보 블록 아래로 지나감 */
       .sheet { position: fixed; inset: 0; left: 0; right: 0; top: 0; bottom: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
@@ -127,14 +132,13 @@
     <div class="spacer"></div>
     <p>Seoul, Korea</p>
     <div class="spacer"></div>
-    <div class="spacer"></div>
-    <div class="spacer"></div>
-    <a href="/forbazaar/KangMinje_Portfolio.pdf" target="_blank" rel="noopener" class="d-link">→ portfolio / cv</a>
-    <div class="spacer"></div>
     <p><a href="mailto:info@kangminje.com?subject=Inquiry%20%E2%80%94%20KangMinje%20Studio" class="d-link">info@kangminje.com</a><br>+82 10 9323 9432</p>
   </div>
 
 
+
+  <!-- 포트폴리오 PDF: 지금 보이는 사진 바로 위, 사진 왼쪽 끝에 맞춤 (JS pin) -->
+  <a id="pdf" href="/forbazaar/KangMinje_Portfolio.pdf" target="_blank" rel="noopener">→ portfolio / cv</a>
 
   <button id="ixb" type="button" aria-label="Index view" aria-pressed="false"><span class="g" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="t">( index view )</span></button>
 
@@ -335,13 +339,22 @@
       idx.classList.toggle('veil', st.el === txt);
       fitIndex();
       if (st.figs) [...st.el.children].forEach(f => f.classList.toggle('off', !st.figs.includes(f)));
-      fit(st); load(st); load(steps[i + 1]); load(steps[i - 1]);
+      fit(st); load(st); load(steps[i + 1]); load(steps[i - 1]); pin();
       const k = steps.slice(0, i + 1).filter(s => s.figs).length;
       count.textContent = st.figs ? pad(k) + ' / ' + pad(total()) : '';
       if (hover) label(lastX, lastY);
       if (st.figs) back = i;
       const open = idx.classList.contains('on');
       ixb.classList.toggle('on', open); ixb.setAttribute('aria-pressed', String(open));
+    }
+    // 포트폴리오 링크를 지금 보이는 첫 사진의 왼쪽 위, 한 줄 위에 붙임
+    const pdf = document.getElementById('pdf');
+    function pin() {
+      const st = steps[i], f = st && st.figs && st.figs[0];
+      pdf.classList.toggle('on', !!f);
+      if (!f) return;
+      const r = f.firstElementChild.getBoundingClientRect();
+      pdf.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top - 16 - 8)}px)`;
     }
     // 인덱스 버튼: 누르면 인덱스로, 인덱스가 보일 때 누르면 보던 사진으로
     const ixb = document.getElementById('ixb'); let back = 0;
@@ -408,12 +421,12 @@
       if (!(sh && sh.scrollHeight > sh.clientHeight)) e.preventDefault();
     }, { passive: false });
     setTop();
-    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); fitIndex(); });
+    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); fitIndex(); pin(); });
     small.addEventListener('change', () => { setTop(); place(); const el = steps[i].el, f = steps[i].figs && steps[i].figs[0]; build(); show(Math.max(0, steps.findIndex(s => s.el === el && (!f || s.figs.includes(f))))); });
     place(); build(); show(0);
     // 첫 장이 뜨면 나머지 사진도 순서대로 미리 받아둠 (넘길 때 바로 보이게)
     addEventListener('load', () => { const rest = steps.filter(x => x.figs); let k = 0; (function next() { if (k >= rest.length) return; load(rest[k++]); setTimeout(next, 150); })(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); fit(steps[i]); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); fit(steps[i]); pin(); });
   })();
   </script>
 </body>
