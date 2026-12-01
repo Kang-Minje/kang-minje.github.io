@@ -83,7 +83,8 @@
       #pdf { top: 0; right: auto; left: 0; visibility: hidden; }
       #pdf.on { visibility: visible; }
     }
-    #pdf:hover { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
+    #pdf .hl { background: #fff200; padding: 0 3px; }   /* 형광펜 노랑 */
+    #pdf:hover .hl { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
 
     /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
     @media (hover: hover) and (pointer: fine) {
@@ -141,7 +142,7 @@
 
 
   <!-- 포트폴리오 PDF: 컴퓨터는 우측 상단(이름 줄, 사진 오른쪽 끝에 맞춤), 폰은 사진 바로 위 왼쪽 (JS pin) -->
-  <a id="pdf" href="/forbazaar/KangMinje_Portfolio.pdf" target="_blank" rel="noopener">↓ portfolio / cv</a>
+  <a id="pdf" href="/forbazaar/KangMinje_Portfolio.pdf" download="KangMinje_Portfolio.pdf">↓ <span class="hl">portfolio / cv</span></a>
 
   <button id="ixb" type="button" aria-label="Index view" aria-pressed="false"><span class="g" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="t">( index view )</span></button>
 
