@@ -1,444 +1,77 @@
-<!doctype html>
-<html lang="en">
-
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Kang Minje — The Korea Fashion Photography Prize</title>
-  <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-  <link rel="shortcut icon" href="/favicon.ico" />
-  <meta name="robots" content="noindex, nofollow, noimageindex" />
-  <meta property="og:title" content="Kang Minje" />
-  <meta property="og:image" content="https://kangminje.com/og.jpg" />
-  <meta property="og:url" content="https://kangminje.com/forbazaar/" />
-
-  <link rel="preload" as="image" href="/forbazaar/img/06-ines.webp" fetchpriority="high" class="fb-first" />
-  <link rel="stylesheet" href="/style.css?v=20261125" />
-  <style>
-    /* 심사용: 글자 전체 10pt → 11.5pt. 줄 간격·여백도 같은 비율(×1.15)로 키워 비례 유지 */
-    :root { --d-line: 18px; }
-    .d-info, .d-nav { font-size: 11.5pt; }
-    .d-info p { margin-bottom: 12px; }
-    .d-info .spacer { height: 16px; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
-    body { font-family: -apple-system, system-ui, "Helvetica Neue", Helvetica, Arial, "Noto Sans KR", sans-serif; font-size: 11.5pt; line-height: var(--d-line); color: #111; }
-    p { margin: 0; }
-    a { color: inherit; text-decoration: none; }
-
-    /* 사진 자리: 오른쪽 여백에 붙고, 왼쪽은 이름 블록 직전까지. 높이는 모든 스프레드가 같고 가로·딥틱은 왼쪽으로 길어짐
-       (--sl·--st는 JS가 실제 글자 위치로 맞춤) */
-    #stage {
-      position: fixed; top: calc(var(--st, 48px) + 32px); bottom: var(--d-left); left: var(--sl, 260px); right: var(--d-left);
-      transition: opacity .15s linear; user-select: none; -webkit-user-select: none;
-    }
-    .spread { position: absolute; inset: 0; display: none; align-items: flex-start; justify-content: flex-end; gap: 24px; padding-top: var(--pt, 0px); }
-    .spread.on { display: flex; }
-    .spread figure { margin: 0; flex: none; width: var(--w, auto); }
-    .spread figure.off { display: none; }
-    .spread img { display: block; width: var(--w, auto); height: var(--h, auto); }
-    .spread figcaption { margin-top: 12px; font-size: 11.5pt; line-height: var(--d-line); }
-
-    /* 글 페이지 (사진 다음 스테이트먼트, 마지막 CV): 원래 자리 그대로 */
-    .sheet { position: fixed; top: calc(var(--st, 48px) + 32px); bottom: var(--d-left); left: calc(574 / 1440 * 100%); right: var(--d-left); display: none; overflow-y: auto; scrollbar-width: none; }
-    /* 인덱스: 사진 자리 전체에 모든 스프레드를 작게. 누르면 그 스프레드로 */
-    /* 인덱스: 메인 사이트 시리즈 그리드와 같은 문법 — 세로 1칸, 가로 2칸, 행 안에서 위 정렬, 아래 n/N.
-       칸 수·칸 너비는 한 화면에 다 들어가는 가장 큰 값 (JS fitIndex) */
-    .fb-index { left: var(--il, 228px); overflow: hidden; }
-    /* 컴퓨터: 행마다 기준 사진 하나의 높이로 그 행 전체 높이를 맞춤 (1행 2/14 · 2행 8/14 · 3행 13/14) */
-    .fb-index.sheet.on { display: flex; flex-direction: column; row-gap: 20px; align-items: flex-start; }
-    .ix-row { display: flex; column-gap: 12px; align-items: flex-start; }
-    .ix-it { cursor: pointer; display: flex; flex-direction: column; flex: none; }
-    .ix-it img { display: block; width: 100%; height: auto; }
-    .ix-it:hover img { outline: 1px solid #000; }
-    /* 스테이트먼트가 뜨면 인덱스 위에 불투명도 90% 흰색 한 겹 (흰 바탕 위라 사진을 10%로 두는 것과 같음, 스크롤해도 같이 따라감) */
-    .ix-it { transition: opacity .25s linear; }
-    .fb-index.veil .ix-it { opacity: .1; }
-    .fb-index.veil .ix-it { pointer-events: none; }   /* 스테이트먼트 위에서는 흰 막이 덮은 것처럼: 사진 클릭·꾹 누르기·호버 없음, 누르면 페이지만 넘어감 */
-    .fb-index.veil .ix-it:hover img { outline: 0; }
-    .ix-n { margin-top: 9px; font-size: 12.5px; line-height: 15px; text-align: center; }
-    /* 스테이트먼트: 인덱스 위에 줄마다 흰 박스 */
-    .fb-text { z-index: 2; }
-    .bx { background: #fff; padding: 0 5px; margin-left: -5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-    .sheet.on { display: grid; }
-    .fb-text { grid-template-columns: 1fr 1fr; column-gap: 36px; align-content: start; }
-    .fb-text section { max-width: 420px; }
-    .fb-text p + p { margin-top: var(--d-line); }
-    .fb-text [lang="ko"] { word-break: keep-all; }
-    .fb-text section[lang="ko"] { line-height: 1.43; }   /* 국문 스테이트먼트 행간 */
-    .fb-text section:not([lang]) { line-height: 1.27; }   /* 영문 스테이트먼트 행간 */
-    .fb-text .head { grid-column: 1 / -1; margin-bottom: 48px; }
-    .fb-text .more { grid-column: 1 / -1; margin-top: 48px; }
-    .fb-text .more u { text-decoration: none; }
-    .bx.gx { background: #e3e3e3; }
-    .fb-text .more a:hover u { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
-    .fb-cv { grid-template-columns: minmax(0, 720px); row-gap: 40px; align-content: start; }
-    .fb-cv dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; }
-    .fb-cv dd { margin: 0; word-break: keep-all; }
-    @media (min-width: 601px) { .fb-cv dd { white-space: nowrap; } }
-    .fb-cv a.ext i { font-style: normal; margin-left: .25em; }
-    .fb-cv a.ext:hover span { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
-    .fb-cv .lbl { margin-bottom: var(--d-line); }
-
-    /* counter, bottom right like the main site */
-    #count { position: fixed; right: calc(var(--d-left) + var(--iw, 110px) + 40px); bottom: 40px; font-variant-numeric: tabular-nums; }
-    /* 인덱스 버튼: 9칸 작은 사각형, 인덱스가 보이면 틈이 닫혀 하나의 사각형 (leejaeho.info와 같은 방식). 항상 보임 */
-    /* 오른쪽 아래, 쪽 번호 왼쪽: [9칸 아이콘] ( index view ) */
-    #ixb { position: fixed; z-index: 1200; right: var(--d-left); bottom: 40px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; font: inherit; color: inherit; line-height: var(--d-line); cursor: pointer; }
-    #ixb .g { width: 11px; height: 11px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; transition: gap .35s cubic-bezier(.2, .7, .2, 1); }
-    #ixb .g i { background: #000; }
-    #ixb.on .g { gap: 0; }
-    #ixb:hover .t { text-decoration: underline 1px; text-underline-offset: 2px; }
-
-    /* 포트폴리오 링크: 컴퓨터는 우측 상단 이름 줄에 고정 (사진 오른쪽 끝 = --d-left). 폰은 인덱스 아이콘 아래 */
-    #pdf { position: fixed; top: var(--st, 48px); right: var(--d-left); z-index: 60; line-height: var(--d-line); white-space: nowrap; }
-    @media (max-width: 600px) {
-      #pdf { top: calc(env(safe-area-inset-top) + 66px); right: 20px; }   /* 인덱스 아이콘 아래, Photographer 줄 */
-    }
-    #pdf .hl { background: #fff200; padding: 0 3px; }   /* 형광펜 노랑 */
-    #pdf:hover .hl { text-decoration: underline 1px solid currentColor; text-underline-offset: 2px; }
-
-    /* the pointer becomes a word: PREVIOUS / NEXT, FIRST IMAGE / LAST IMAGE at the ends */
-    @media (hover: hover) and (pointer: fine) {
-      #stage { cursor: none; }
-      #stage .sheet { cursor: auto; }
-    }
-    #cur { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .15s linear; z-index: 50; }
-    #cur span { display: inline-block; transform: translate(-50%, -50%); background: #fff; padding: 0 5px; white-space: nowrap; letter-spacing: .02em; }
-    #cur.on { opacity: 1; }
-    @media (hover: none) { #cur { display: none; } }
-
-    @media (max-width: 600px) {
-      /* 사진: 연락처 아래 20px부터 카운터 줄까지, 하단 정렬 (top은 JS가 연락처 위치로 맞춤) */
-      #stage { top: var(--m-top, 300px); bottom: 24px; left: 20px; right: 20px; z-index: 1; touch-action: none; }
-      .spread { align-items: flex-end; justify-content: flex-start; padding-top: 0; }
-      /* 글 페이지: 화면 전체에서 스크롤, 위쪽은 하얀 정보 블록 아래로 지나감 */
-      .sheet { position: fixed; inset: 0; left: 0; right: 0; top: 0; bottom: 0; padding: var(--m-top, 300px) 20px 48px; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-      .fb-text, .fb-cv { grid-template-columns: 1fr; row-gap: 32px; }
-      .fb-index { overflow-y: auto; }
-      .fb-index.sheet.on { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 10px; row-gap: 20px; align-content: start; }
-      .ix-row { display: contents; }
-      .ix-it { width: auto !important; }
-      .ix-it img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-      .spread figcaption { padding-right: 100px; }
-      .fb-text section[lang="ko"] { order: 1; }
-      .fb-text section:not([lang]) { order: 2; }
-      .fb-text .more { order: 3; margin-top: 0; }
-      .fb-cv dl { grid-template-columns: 76px 1fr; }
-      #count { right: 20px; bottom: 24px; }
-      #ixb { right: 20px; bottom: auto; top: calc(env(safe-area-inset-top) + 23px); }
-      #ixb .t { display: none; }
-      .fb-cv.sheet { padding-top: calc(var(--m-top, 300px) + 28px); }   /* 위 글과의 간격 48 = 항목 간격 32의 1.5배 */
-    }
-    .p-minfo { display: none; }
-    @media (max-width: 600px) {
-      .p-minfo { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 10; background: #fff; padding: calc(env(safe-area-inset-top) + 20px) 20px 12px calc(env(safe-area-inset-left) + 20px); line-height: 18px; }
-      .p-minfo p { margin: 0 0 12px 0; }
-      .p-minfo .spacer { height: 16px; }
-    }
-  </style>
-</head>
-
-<body>
-  <!-- PC: 좌상단 정보 (메뉴 없음) -->
-  <div class="d-info">
-    <p class="name"><a href="/" id="footer-home">Kang Minje</a></p>
-    <div class="spacer"></div>
-    <p>Photographer</p>
-    <p>flesh<br>hollow<br>breath</p>
-    <div class="spacer"></div>
-    <p>Seoul, Korea</p>
-    <div class="spacer"></div>
-    <p><a href="mailto:info@kangminje.com?subject=Inquiry%20%E2%80%94%20KangMinje%20Studio" class="d-link">info@kangminje.com</a><br>+82 10 9323 9432</p>
-  </div>
-
-
-
-  <!-- 포트폴리오 PDF: 컴퓨터는 우측 상단 이름 줄, 폰은 인덱스 아이콘 아래 Photographer 줄 (둘 다 오른쪽 여백에 맞춤) -->
-  <a id="pdf" href="/forbazaar/KangMinje_Portfolio+CV.pdf" download="KangMinje_Portfolio+CV.pdf">↓ <span class="hl">Portfolio+CV.pdf</span></a>
-
-  <button id="ixb" type="button" aria-label="Index view" aria-pressed="false"><span class="g" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="t">( index view )</span></button>
-
-  <!-- 모바일 상단 정보 -->
-  <div class="p-minfo">
-    <p class="name"><a href="/">Kang Minje</a></p>
-    <div class="spacer"></div>
-    <p>Photographer</p>
-    <p>flesh<br>hollow<br>breath</p>
-    <div class="spacer"></div>
-    <p>Seoul, Korea</p>
-    <div class="spacer"></div>
-    <p><a href="mailto:info@kangminje.com">info@kangminje.com</a><br>+82 10 9323 9432</p>
-  </div>
-
-    <main id="stage" aria-live="polite">
-    <div class="spread"><figure><img src="/forbazaar/img/06-ines.webp" fetchpriority="high" width="1920" height="2400" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/10-jeff-4.webp" width="1752" height="2400" alt="Jeff 4, 2025"><figcaption><p>Jeff 4, 2025</p></figcaption></figure><figure><img data-src="/forbazaar/img/04-dongsun.webp" width="1919" height="2400" alt="Dongsun, 2026"><figcaption><p>Dongsun, 2026</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/02-10.webp" width="1948" height="2400" alt="10, 2026"><figcaption><p>10, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/01-aria.webp" width="1920" height="2400" alt="Aria, 2025"><figcaption><p>Aria, 2025</p></figcaption></figure></div>
-    <div class="spread two"><figure><img data-src="/forbazaar/img/03-hwanhee.webp" width="2400" height="2400" alt="Hwanhee, 2026"><figcaption><p>Hwanhee, 2026</p></figcaption></figure><figure><img data-src="/forbazaar/img/13-liv-in-screen.webp" width="1206" height="2144" alt="Liv in screen"><figcaption><p>Liv in screen</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/05-ines-diptych.webp" width="2400" height="1920" alt="Ines, 2026"><figcaption><p>Ines, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/07-milozaya.webp" width="2400" height="1920" alt="Milo &amp; Zaya, 2026"><figcaption><p>Milo &amp; Zaya, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/11-chungyup-0138.webp" width="2400" height="1920" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/12-chungyup-06-1019.webp" width="2100" height="1575" alt="Chung Yup, 2026"><figcaption><p>Chung Yup, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/14-chungyup-04-1075.webp" width="1920" height="2400" alt="Leo, 2026"><figcaption><p>Leo, 2026</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/09-jeff-1.webp" width="2400" height="1612" alt="Jeff, 2025"><figcaption><p>Jeff, 2025</p></figcaption></figure></div>
-    <div class="spread"><figure><img data-src="/forbazaar/img/08-play.webp" width="2400" height="1799" alt="Play, 2025"><figcaption><p>Play, 2025</p></figcaption></figure></div>
-    <div class="fb-index sheet" aria-label="Index"></div>
-    <div class="fb-text sheet" data-kind="text">
-      <p class="head"><span class="bx">The Korea Fashion Photography Prize 2027<br>Harper’s BAZAAR Korea × KFPA</span></p>
-      <section lang="ko">
-        <p><span class="bx">(KR)</span></p>
-        <p><span class="bx">강민제는 억눌린 감정의 자국을 물질로 옮긴다. 그가 다루는 정서는 제도 안에서 눌려 생긴 젊음의 공허다. 오래전 한국의 한이라는 정서와 닮아 있다.</span></p>
-        <p><span class="bx">매끄러운 디지털 데이터 대신, 그는 사진을 무게와 피부를 지닌 사물로 다루며 인화지를 접고 극단적인 증감 현상과 인화 과정에 직접 개입한다.</span></p>
-        <p><span class="bx">무언가 실제로 그 자리에 있었다는 사실의 무게를 믿기에, 그는 AI 이미징 시대에도 스스로를 사진가로 칭한다. 그의 작업은 기술적 가속 속에서 상실된 몸의 자리를 다시 묻는다.</span></p>
-      </section>
-      <section>
-        <p><span class="bx">(EN)</span></p>
-        <p><span class="bx">Kang Minje moves the traces of suppressed emotion into matter. The emotion he works with is the hollowness of a youth pressed down within the system. It recalls han, the Korean sentiment of an earlier age.</span></p>
-        <p><span class="bx">Instead of slick digital data, he treats the photograph as an object with mass and flesh, folding the print and intervening by hand in extreme push development and printing.</span></p>
-        <p><span class="bx">Because he believes the fact that it was there still carries weight, he calls himself a photographer in the AI imaging era. His work asks again after the place of the body, lost in technological acceleration.</span></p>
-      </section>
-      <p class="more"><span class="bx gx">more images:</span><br><a href="https://kangminje.com/fragilecalendar" target="_blank" rel="noopener"><span class="bx gx">→ <u>fragile calendar</u></span></a></p>
-    </div>
-    <div class="fb-cv sheet">
-      <section>
-        <p class="lbl">(cv)</p>
-        <dl>
-          <dt>2002</dt><dd>Born in Korea</dd>
-          <dt>Now</dt><dd>Freelance photographer, Seoul</dd>
-        </dl>
-      </section>
-      <section>
-        <p class="lbl">(education)</p>
-        <dl>
-          <dt>2026</dt><dd lang="ko">중앙대학교 사진전공</dd>
-          <dt>2025</dt><dd>Bauhaus-Universität Weimar, Visuelle Kommunikation, exchange</dd>
-          <dt>2020</dt><dd lang="ko">안양예술고등학교 사진영상과</dd>
-        </dl>
-      </section>
-      <section>
-        <p class="lbl">(publications)</p>
-        <dl>
-          <dt>2026</dt><dd><a class="ext" href="https://www.lemilemagazine.com/art-archive/dragon-pony" target="_blank" rel="noopener"><span>Le Mile Magazine, SS26, «When Four Players Collapse Into One Sound»</span><i aria-hidden="true">↗</i></a></dd>
-          <dt>2026</dt><dd>«Haircuts; various forms», fluidpaper</dd>
-          <dt>2025</dt><dd><a class="ext" href="https://fluidpaper.com" target="_blank" rel="noopener"><span>«fluid 2025», fluidpaper</span><i aria-hidden="true">↗</i></a></dd>
-          <dt>2024</dt><dd>«fluid 2024», fluidpaper</dd>
-        </dl>
-      </section>
-    </div>
-
-  </main>
-  <p id="count"></p>
-  <div id="cur" aria-hidden="true"><span></span></div>
-  <script>
-  (() => {
-    const stage = document.getElementById('stage');
-    const blocks = [...stage.children];               // spreads, index, statement, cv
-    const idx = stage.querySelector('.fb-index'), txt = stage.querySelector('.fb-text');
-    const spreads = blocks.filter(b => b.classList.contains('spread'));
-    const ix = [];
-    const allImgs = spreads.flatMap((sp, si) => [...sp.querySelectorAll('img')].map(im => ({ im, si })));
-    allImgs.forEach(({ im, si }, k) => {
-      const g = document.createElement('div'); g.className = 'ix-it'; g.dataset.si = si;
-      const t = document.createElement('img'); t.src = im.dataset.src || im.getAttribute('src'); t.alt = im.alt; t.loading = 'lazy';
-      const w = +im.getAttribute('width'), h = +im.getAttribute('height'); t.width = w; t.height = h;
-      const n = document.createElement('div'); n.className = 'ix-n'; n.textContent = (k + 1) + '/' + allImgs.length;
-      g.append(t, n); ix.push({ el: g, r: w / h, span: w > h ? 2 : 1 });
-    });
-    /* 행 구성과 행마다 높이 기준 사진 (n/N 번호) */
-    const ROWS = [[1, 6, 2], [7, 10, 8], [11, 14, 13]];   // [첫 번호, 끝 번호, 기준 번호]
-    const rowEls = ROWS.map(([a, b]) => { const r = document.createElement('div'); r.className = 'ix-row'; ix.slice(a - 1, b).forEach(x => r.appendChild(x.el)); idx.appendChild(r); return r; });
-    ix.slice(ROWS[ROWS.length - 1][1]).forEach(x => rowEls[rowEls.length - 1].appendChild(x.el));
-    const openSpread = g => { const el = spreads[+g.dataset.si]; show(steps.findIndex(x => x.el === el)); };
-    /* 마우스: 누르면 그 스프레드로.
-       터치: 다른 페이지와 똑같이 톡 = 왼쪽 절반 이전 / 오른쪽 절반 다음 (인덱스가 화면을 다 채워도 실수로 열리지 않게),
-       꾹 누르면(0.45초) 그 스프레드로 */
-    let lp = null, quietUntil = 0;   // 꾹 누른 뒤 따라오는 click은 무시
-    idx.addEventListener('click', e => {
-      const g = e.target.closest('.ix-it'); if (!g) return;
-      if (performance.now() < quietUntil) { e.stopPropagation(); return; }
-      if (!fine.matches) return;            // 터치: 페이지 넘김으로 흘려보냄
-      e.stopPropagation(); openSpread(g);
-    });
-    idx.addEventListener('touchstart', e => {
-      const g = e.target.closest('.ix-it'); if (!g || e.touches.length > 1) return;
-      const t = e.touches[0], x0 = t.clientX, y0 = t.clientY;
-      clearTimeout(lp && lp.t);
-      lp = { x0, y0, t: setTimeout(() => { quietUntil = performance.now() + 800; lp = null; if (navigator.vibrate) navigator.vibrate(10); openSpread(g); }, 450) };
-    }, { passive: true });
-    idx.addEventListener('touchmove', e => {
-      if (!lp) return; const t = e.touches[0];
-      if (Math.hypot(t.clientX - lp.x0, t.clientY - lp.y0) > 8) { clearTimeout(lp.t); lp = null; }
-    }, { passive: true });
-    idx.addEventListener('touchend', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
-    idx.addEventListener('contextmenu', e => { if (e.target.closest('.ix-it')) e.preventDefault(); });
-    // 칸에 차례로 채우기: 가로는 2칸, 남은 칸이 모자라면 다음 행. 높이는 칸 너비에 비례하므로 칸 수마다 가장 큰 너비를 구함
-    // 기준 사진의 높이 = 칸 너비 w로 그 사진이 차지할 높이(세로 1칸, 가로 2칸). 그 행의 사진은 모두 그 높이.
-    // 행 너비·전체 높이가 w에 비례하므로, 한 화면에 들어가는 가장 큰 w를 바로 계산
-    function fitIndex() {
-      if (!idx.classList.contains('on')) return;
-      if (small.matches) { ix.forEach(x => { x.el.style.width = ''; }); return; }
-      const G = 12, R = 20, LAB = 24, W = idx.clientWidth, H = idx.clientHeight;
-      const rows = ROWS.map(([a, b, ref]) => { const its = ix.slice(a - 1, b), rf = ix[ref - 1]; return { its, rf }; });
-      let w = Infinity, ha = 0, hb = 0;
-      rows.forEach(({ its, rf }) => {
-        const ka = rf.span / rf.r, kb = (rf.span - 1) * G / rf.r, sr = its.reduce((s, x) => s + x.r, 0);
-        w = Math.min(w, (W - (its.length - 1) * G - kb * sr) / (ka * sr));
-        ha += ka; hb += kb + LAB;
-      });
-      hb += (rows.length - 1) * R;
-      w = Math.floor(Math.min(w, (H - hb) / ha));
-      rows.forEach(({ its, rf }) => {
-        const h = (rf.span * w + (rf.span - 1) * G) / rf.r;
-        its.forEach(x => { x.el.style.width = Math.floor(h * x.r) + 'px'; });
-      });
-    }
-    const count = document.getElementById('count'), cur = document.getElementById('cur'), lbl = cur.firstElementChild;
-    const small = matchMedia('(max-width: 600px)'), fine = matchMedia('(hover: hover) and (pointer: fine)');
-    const pad = n => String(n).padStart(4, '0');
-    const GAP = () => small.matches ? 12 : 24, CAP = 44;
-    let steps = [], i = 0;
-
-    // a step is a whole spread on a computer, one picture on a phone
-    function build() {
-      steps = [];
-      blocks.forEach(b => {
-        if (!b.classList.contains('spread')) { steps.push({ el: b }); if (b === txt) steps.push({ el: idx }); }   // 스테이트먼트 앞뒤로 항상 인덱스를 한 번 거침
-        else if (small.matches) [...b.children].forEach(f => steps.push({ el: b, figs: [f] }));
-        else steps.push({ el: b, figs: [...b.children] });
-      });
-    }
-    const total = () => steps.filter(s => s.figs).length;
-    const load = st => st && st.figs && st.figs.forEach(f => { const im = f.firstElementChild; if (im.dataset.src) { im.src = im.dataset.src; im.removeAttribute('data-src'); } });
-
-    /* 컴퓨터: 모든 스프레드가 같은 높이. 가장 넓은 스프레드가 이름 블록에 닿지 않고, 캡션이 아래 여백 안에 드는 선에서 가장 크게 */
-    const ratio = f => +f.firstElementChild.getAttribute('width') / +f.firstElementChild.getAttribute('height');
-    let H0 = 0;
-    function place() {
-      if (small.matches) return;
-      const info = document.querySelector('.d-info').getBoundingClientRect();
-      const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--d-left')) || 64;
-      const root = document.documentElement.style;
-      root.setProperty('--sl', Math.ceil(info.right + 40) + 'px');
-      root.setProperty('--il', Math.ceil(info.right + 32) + 'px');   // 인덱스는 조금 더 왼쪽까지
-      root.setProperty('--iw', Math.ceil(document.getElementById('ixb').getBoundingClientRect().width) + 'px');
-      root.setProperty('--st', Math.ceil(info.top) + 'px');
-      const W = stage.clientWidth, H = stage.clientHeight, line = 18;
-      const capLines = Math.max(1, ...[...stage.querySelectorAll('.spread figcaption')].map(c => c.children.length));
-      const cap = 12 + capLines * line;
-      let h = H - cap;
-      blocks.filter(b => b.classList.contains('spread')).forEach(b => {
-        const fs = [...b.children], sum = fs.reduce((a, f) => a + ratio(f), 0);
-        h = Math.min(h, (W - GAP() * (fs.length - 1)) / sum);
-      });
-      // 기준: 1440×900 화면에서 580px. 화면 높이에 비례하고, 넓은 스프레드가 안 들어가면 그만큼만
-      // 사진 자리 높이를 다 씀 (가장 넓은 스프레드가 이름 블록에 닿으면 그만큼만)
-      H0 = Math.max(1, Math.floor(h));
-      root.setProperty('--pt', '0px');
-    }
-    function fit(st) {
-      if (!st.figs) return;
-      if (!small.matches) {
-        st.figs.forEach(f => { f.style.setProperty('--h', H0 + 'px'); f.style.setProperty('--w', Math.floor(H0 * ratio(f)) + 'px'); });
-        st.el.style.gap = GAP() + 'px';
-        return;
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Nothing to see here. Yet.</title>
+<link rel="preload" href="https://pushandproof.com/assets/fonts/nimbus-mono-ps-regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: "PP Mono"; src: url("https://pushandproof.com/assets/fonts/nimbus-mono-ps-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }</style>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #fff; color: #0a2bff; font: 400 14px/1.5 "PP Mono", "Nimbus Mono PS", "Courier New", monospace;
+    letter-spacing: 0; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 64px; text-align: center; }
+  pre { margin: 0; color: #0a2bff; font: 400 calc(min(1000px, 92vw) / 150 / 0.6) / 1.15 "PP Mono", "Nimbus Mono PS", "Courier New", monospace; white-space: pre; text-align: left; }
+  .inq { position: fixed; left: 0; right: 0; bottom: 24px; text-align: center; } .inq a { color: inherit; text-decoration: none; } .inq a:hover { text-decoration: underline; }
+</style></head><body>
+<main><pre aria-hidden="true">:8888888888:                             o88888.                                  o8888888888.                                               .88888O
+888888888888                             888888O                                 .88888888888O                                               o888888.
+o8888888888o                             o88888:                                  O8888888888:                                               .88888O
+  O888: .8888.                             8888.                                   .8888. .888O                                             O888:O888:
+ .88888 :8888o                            :8888O                                   :8888o O8888:                                           .8888888888
+  O888:  8888.                             8888:                                    8888. .8888                                             O888:O888o
+  O888:  8888. .8888  :888O    O88888888:  O888:O888:               :O              8888. .8888.88888O:888O      O888888o     :8888888.     O888:
+ .88888 :8888o o8888: O8888.  .8888888888 :8888888888               :8             :8888o O8888888888888888:    o88888888     88888888o    .88888
+  O888: .8888. .8888  :888O    O88888888:  O888:O888:               :8              8888. .8888:88888O:8888     .8888888o     :8888888.     O888:
+  O88888888o   .8888  :888O  o888O         O88888:8888.             :8              888888888:   :88888oo888o  O888o .8888. .8888. :888O  :8888888.
+ .8888888888   o8888: O8888. 88888        :88888888888o         OOOO88OOOO.        :888888888O   888888888888 .88888 :8888O o8888o O8888: 88888888o
+  O88888888:   .8888  :888O  o888O         O88888.8888.         ::::O8::::          888888888.   :88888oo888o  O888:  8888. .8888. :888O  :8888888.
+  O888:        .8888  :888O    O888888O    O888: .8888.             :8              8888.        :888O  o888o  O888:  8888. .8888. :888O    O888:
+ .88888        o8888: O8888.  .88888888.  :8888O o8888o             :8             :8888o        88888. 88888 .88888 :8888O o8888o O8888:  .88888
+  O888:        .8888  :888O    O888888O    O888. .8888.             :8              8888.        :888O  o888o  O888:  O888. .8888. :888O    O888:
+  O888:        .8888  :888O         O888:  8888: .8888.              .              8888.        :888O         O888:  8888. .8888. :888O    O888:
+ .88888        o8888: O8888.       .88888 :8888O o8888o                            :8888o        88888.       .88888 :8888O o8888o O8888:  .88888
+  O888:        .8888. :888O         O888:  8888. .8888.                            .8888.        :888O         O888o .8888. .8888. :888O    O888:
+o8888888.        o88888:O888oo88888888O  o88888: .8888.                           O888888O     .8888888o        .8888888o     :8888888.   o8888888.
+88888888o        8888888888888888888888. 888888O o8888o                          .88888888.    o88888888        o88888888     88888888o   88888888o
+:888888O         :88888:o888o:88888888o  o88888. .8888.                           o888888O      8888888:         O888888:     :8888888.   :8888888</pre></main>
+<div class="inq"><p id="t">Nothing to see here. Yet.</p><p>Inquiries: <a href="mailto:hello@pushandproof.com">hello@pushandproof.com</a></p></div>
+<script>(function () {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var el = document.querySelector("pre"); if (!el) return;
+  var src = el.textContent, rows = src.split("\n"), W = 0;
+  rows.forEach(function (r) { W = Math.max(W, r.length); });
+  var fade = { "8": "o", "O": "o", "0": "o", "o": ":", ":": ".", ".": " " };
+  function step(c, n) { while (n-- > 0 && fade[c] !== undefined) c = fade[c]; return c; }
+  var waving = false;
+  function wave() {
+    var t0 = performance.now(), D = 1400, band = 14; waving = true;
+    (function frame(now) {
+      var x = (now - t0) / D * (W + band * 2) - band;
+      el.innerHTML = rows.map(function (r) {
+        var o = "";
+        for (var i = 0; i < r.length; i++) {
+          var d = Math.abs(i - x);
+          if (d >= band || r[i] === " ") { o += r[i]; continue; }
+          var k = 1 - d / band;   // 0 at the edge of the wave, 1 at its centre
+          o += '<span style="position:relative;top:-' + (k * k * 0.45).toFixed(3) + 'em">' + step(r[i], Math.round(k * 3)) + "</span>";
+        }
+        return o;
+      }).join("\n");
+      if (now - t0 < D) requestAnimationFrame(frame); else { el.textContent = src; waving = false; }
+    })(t0);
+  }
+  // between waves: a few glyphs at a time flicker to a near neighbour and back, like a faint glitch
+  var near = { "8": "B0O", "O": "0Q8", "0": "O8o", "o": "c0.", ":": ";.'", ".": ",:'" };
+  function glitch() {
+    if (waving) return;
+    el.textContent = rows.map(function (r) {
+      var o = "";
+      for (var i = 0; i < r.length; i++) {
+        var c = r[i], n = near[c];
+        o += n && Math.random() < 0.012 ? n[(Math.random() * n.length) | 0] : c;
       }
-      const cap = Math.max(...st.figs.map(f => { const c = f.querySelector('figcaption'); return c ? c.offsetHeight + 10 : 0; }), small.matches ? 0 : CAP);
-      const W = stage.clientWidth, H = stage.clientHeight - cap;
-      const rs = st.figs.map(f => +f.firstElementChild.getAttribute('width') / +f.firstElementChild.getAttribute('height'));
-      const h = Math.min(H, (W - GAP() * (rs.length - 1)) / rs.reduce((a, r) => a + r, 0));
-      st.figs.forEach((f, k) => { f.style.setProperty('--h', Math.floor(h) + 'px'); f.style.setProperty('--w', Math.floor(h * rs[k]) + 'px'); });
-      st.el.style.gap = GAP() + 'px';
-    }
-
-    function show(n) {
-      i = Math.max(0, Math.min(steps.length - 1, n));
-      const st = steps[i];
-      blocks.forEach(b => b.classList.toggle('on', b === st.el || (st.el === txt && b === idx)));
-      idx.classList.toggle('veil', st.el === txt);
-      fitIndex();
-      if (st.figs) [...st.el.children].forEach(f => f.classList.toggle('off', !st.figs.includes(f)));
-      fit(st); load(st); load(steps[i + 1]); load(steps[i - 1]);
-      const k = steps.slice(0, i + 1).filter(s => s.figs).length;
-      count.textContent = st.figs ? pad(k) + ' / ' + pad(total()) : '';
-      if (hover) label(lastX, lastY);
-      if (st.figs) back = i;
-      const open = idx.classList.contains('on');
-      ixb.classList.toggle('on', open); ixb.setAttribute('aria-pressed', String(open));
-    }
-    // 인덱스 버튼: 누르면 인덱스로, 인덱스가 보일 때 누르면 보던 사진으로
-    const ixb = document.getElementById('ixb'); let back = 0;
-    ixb.addEventListener('click', () => {
-      if (idx.classList.contains('on')) show(back);
-      else show(steps.findIndex(x => x.el === idx));
-    });
-    const go = d => show(i + d);
-
-    // the word that follows the pointer
-    let lastX = 0, lastY = 0, hover = false;
-    function label(x, y) {
-      const r = stage.getBoundingClientRect(), d = x < r.left + r.width / 2 ? -1 : 1, n = i + d;
-      const t = n < 0 ? 'FIRST IMAGE' : n >= steps.length ? 'LAST IMAGE' : d < 0 ? 'PREVIOUS' : 'NEXT';
-      if (lbl.textContent !== t) lbl.textContent = t;
-      cur.style.transform = `translate(${x}px, ${y}px)`;
-    }
-    stage.addEventListener('mousemove', e => {
-      lastX = e.clientX; lastY = e.clientY;
-      if (!fine.matches) return;
-      const onText = !!e.target.closest('.sheet a, .sheet dl, .sheet section, .sheet .head, .sheet .more, .ix-it');
-      hover = !onText; cur.classList.toggle('on', hover); stage.style.cursor = onText ? 'auto' : '';
-      if (hover) label(lastX, lastY);
-    });
-    stage.addEventListener('mouseleave', () => { hover = false; cur.classList.remove('on'); });
-    stage.addEventListener('click', e => {
-      if (e.target.closest('a') || performance.now() < quietUntil) return;
-      const r = stage.getBoundingClientRect();
-      go(e.clientX < r.left + r.width / 2 ? -1 : 1);
-    });
-    addEventListener('keydown', e => {
-      if (['ArrowRight', 'ArrowDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
-      if (['ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); go(-1); }
-    });
-    // one step per scroll gesture
-    const wh = { sum: 0, last: 0, locked: false };
-    addEventListener('wheel', e => {
-      const sh = e.target.closest && e.target.closest('.sheet');
-      if (sh && sh.scrollHeight > sh.clientHeight + 2) return;
-      const now = performance.now();
-      if (now - wh.last > 200) { wh.sum = 0; wh.locked = false; }
-      wh.last = now; if (wh.locked) return;
-      wh.sum += e.deltaY + e.deltaX;
-      if (Math.abs(wh.sum) >= 30) { go(wh.sum > 0 ? 1 : -1); wh.locked = true; wh.sum = 0; }
-    }, { passive: true });
-    let sx = null, sy = null;
-    stage.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-    stage.addEventListener('touchend', e => {
-      if (sx == null) return;
-      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-    });
-    addEventListener('dragstart', e => e.preventDefault());
-    // 폰: 사진 위 간격 = 좌측 여백(20px), 연락처 바로 아래부터
-    const minfo = document.querySelector('.p-minfo');
-    function setTop() {
-      if (!small.matches) return;
-      const last = minfo.querySelector('p:last-of-type');
-      document.documentElement.style.setProperty('--m-top', Math.ceil(last.getBoundingClientRect().bottom + 20) + 'px');
-    }
-    // 폰: 페이지 자체는 움직이지 않음 (글 페이지 안에서만 스크롤)
-    document.addEventListener('touchmove', e => {
-      const sh = e.target.closest && e.target.closest('.sheet');
-      if (!(sh && sh.scrollHeight > sh.clientHeight)) e.preventDefault();
-    }, { passive: false });
-    setTop();
-    addEventListener('resize', () => { setTop(); place(); fit(steps[i]); fitIndex(); });
-    small.addEventListener('change', () => { setTop(); place(); const el = steps[i].el, f = steps[i].figs && steps[i].figs[0]; build(); show(Math.max(0, steps.findIndex(s => s.el === el && (!f || s.figs.includes(f))))); });
-    place(); build(); show(0);
-    // 첫 장이 뜨면 나머지 사진도 순서대로 미리 받아둠 (넘길 때 바로 보이게)
-    addEventListener('load', () => { const rest = steps.filter(x => x.figs); let k = 0; (function next() { if (k >= rest.length) return; load(rest[k++]); setTimeout(next, 150); })(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); fit(steps[i]); });
-  })();
-  </script>
-</body>
-
-</html>
+      return o;
+    }).join("\n");
+  }
+  setInterval(glitch, 110);
+  setTimeout(function () { wave(); setInterval(wave, 7000); }, 2500);
+})();</script></body></html>
